@@ -111,6 +111,7 @@ cp chat-config.example.json chat-config.json
 | `modelDisplayNames` | `object` | `{}` | Map of model ID to display label shown in the dropdown (e.g. `{"openai/gpt-5": "GPT-5"}`). Models without an entry use the default `provider/model` label. |
 | `temperature` | `number` | `0.7` | Controls randomness (0–2). Lower = more focused, higher = more creative. Ignored when thinking is enabled. |
 | `systemPromptExtra` | `string` | `""` | Trusted, course-author instructions appended to Cosmo's system prompt at session creation. Always ranks below Cosmo's guardrails. |
+| `skills` | `string[]` | `[]` | Slugs of the [skills](#skills) (from the `skills/` directory) active for this exercise. Each one's instructions are injected into the system prompt and applied only when relevant to the user's request. |
 | `allowCustomInstructions` | `boolean` | `false` | Opt-in. When `true`, shows a "Custom Instructions" field in the Settings modal that learners can edit. Their text is delivered in the user turn (never the system prompt) so it stays subordinate to Cosmo's guardrails. The value is persisted to `customInstructions` in `chat-config.json` and restored on reload. Hidden by default so it never appears in practices that don't need it. |
 | `customInstructions` | `string` | `""` | The learner's saved custom instructions. Populated automatically when `allowCustomInstructions` is `true` and the user edits the field; sent with each message only while `allowCustomInstructions` is `true`. |
 | `verbosity` | `string \| null` | _(none)_ | Controls how verbose responses are. One of `"concise"`, `"normal"`, `"detailed"`, or `"verbose"`. When omitted (or set to `null`), no `VERBOSITY_INSTRUCTIONS` value is sent, so the agent falls back to the protocol default directive defined in `agents/cosmo-tutor/protocol.yaml` (`"Be clear, concise, and conversational"`) rather than leaving the system prompt unchanged. |
@@ -177,6 +178,50 @@ OpenRouter's `GET /api/v1/models` exposes `supported_parameters` (`reasoning` / 
 ```
 
 > `chat-config.json` is committed to source control so you can version your configuration alongside the project. `chat-config.example.json` serves as a reference template.
+
+## Skills
+
+Skills are a ChatCPT-native way to teach Cosmo a specific, reusable behavior for an exercise — without touching Octavus's platform-level skill sync or redeploying the agent. Each skill is a plain file read fresh at session-creation time, so adding or editing one is as simple as editing a markdown file.
+
+### How it works
+
+1. Each skill is a directory `skills/<slug>/SKILL.md` with YAML frontmatter and a markdown body:
+
+```markdown
+---
+name: Debugging Coach
+description: Use when the learner pastes an error or says their code "isn't working."
+---
+
+Ask guiding questions instead of handing over a fixed version of the code...
+```
+
+   - `name` (required) — display label used in the injected instructions.
+   - `description` (optional) — the trigger condition: when this skill should apply. Keep it specific; Cosmo uses it to decide relevance.
+   - The body is the instruction text, written the same way as `system.md`.
+
+2. List the skill's directory name (its slug) in `chat-config.json`'s `skills` array to make it available for that exercise:
+
+```json
+{
+  "skills": ["debugging-coach"]
+}
+```
+
+3. At session creation, every listed skill's full instructions are resolved (via `lib/skills.js`) and injected into the system prompt as `SKILLS_INSTRUCTIONS`, framed so Cosmo only applies a skill when the user's current request matches its stated trigger — otherwise it's ignored. There's no tool-call or lazy-loading step, so a skill's content must already make sense sitting in context alongside the others listed for that exercise.
+4. An exercise with no `skills` configured sends nothing — existing `chat-config.json` files are unaffected.
+
+### Invoking a skill explicitly ("/" slash commands)
+
+Skills are normally left to Cosmo's own judgment — always present in context, applied only when relevant. A learner can also invoke one explicitly by typing `/<slug>` at the start of a message (e.g. `/debugging-coach here's my broken code...`). Typing `/` in the composer opens an autocomplete of that exercise's available skills (slug + description); arrow keys navigate it, Enter/Tab selects, Escape dismisses.
+
+An explicitly invoked skill is applied for that one message regardless of whether Cosmo would otherwise judge it relevant — the client only ever sends the chosen slug (`FORCED_SKILL`), never instructions; the server resolves it to the skill's body, re-checked against this exercise's own `skills` allowlist, and delivers it in that message's user turn as `FORCED_SKILL_INSTRUCTIONS` (so a different skill can be forced on different messages in the same session, unlike the always-on `SKILLS_INSTRUCTIONS` set once at session creation).
+
+### Adding a skill
+
+Create `skills/<slug>/SKILL.md`, add `<slug>` to the relevant `chat-config.json`'s `skills` array, and restart the server (or just reload — nothing is cached beyond the current session). No agent redeploy is needed; `SKILLS_INSTRUCTIONS` is a fixed input slot already wired into `protocol.yaml` and `system.md`.
+
+See `skills/debugging-coach/SKILL.md` for a working example.
 
 ## UI translations (i18n)
 
@@ -267,6 +312,9 @@ chat-cpt/
 │       └── prompts/
 │           ├── system.md     # Cosmo's persona + instructions
 │           └── user-message.md
+├── skills/
+│   └── debugging-coach/       # Example skill (see "Skills" section)
+│       └── SKILL.md
 ├── design-system/            # Git submodule (CodeSignal Bespoke DS)
 ├── public/
 │   ├── index.html

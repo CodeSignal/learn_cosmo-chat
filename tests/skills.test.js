@@ -1,0 +1,257 @@
+import { describe, it, expect } from 'vitest';
+import {
+  parseSkillMarkdown,
+  loadSkillCatalog,
+  resolveActiveSkills,
+  buildSkillsInstructions,
+  resolveSkillsInstructions,
+  resolveForcedSkillInstructions,
+} from '../lib/skills.js';
+
+// ── parseSkillMarkdown ────────────────────────────────────────
+
+describe('parseSkillMarkdown', () => {
+  it('parses name, description, and body from valid frontmatter', () => {
+    const raw = [
+      '---',
+      'name: Debugging Coach',
+      'description: Use when the learner is stuck debugging.',
+      '---',
+      '',
+      'Ask guiding questions instead of giving the answer.',
+    ].join('\n');
+    expect(parseSkillMarkdown(raw)).toEqual({
+      name: 'Debugging Coach',
+      description: 'Use when the learner is stuck debugging.',
+      body: 'Ask guiding questions instead of giving the answer.',
+    });
+  });
+
+  it('defaults description to "" when absent', () => {
+    const raw = ['---', 'name: Only Name', '---', 'Body text.'].join('\n');
+    expect(parseSkillMarkdown(raw)).toEqual({
+      name: 'Only Name',
+      description: '',
+      body: 'Body text.',
+    });
+  });
+
+  it('strips surrounding quotes from frontmatter values', () => {
+    const raw = ['---', 'name: "Quoted Name"', "description: 'Quoted desc'", '---', 'Body'].join('\n');
+    const parsed = parseSkillMarkdown(raw);
+    expect(parsed.name).toBe('Quoted Name');
+    expect(parsed.description).toBe('Quoted desc');
+  });
+
+  it('trims surrounding whitespace from the body', () => {
+    const raw = ['---', 'name: X', '---', '', '  Body with padding  ', ''].join('\n');
+    expect(parseSkillMarkdown(raw).body).toBe('Body with padding');
+  });
+
+  it('returns null when frontmatter is missing', () => {
+    expect(parseSkillMarkdown('Just a plain markdown file, no frontmatter.')).toBeNull();
+  });
+
+  it('returns null when frontmatter has no name field', () => {
+    const raw = ['---', 'description: No name here', '---', 'Body'].join('\n');
+    expect(parseSkillMarkdown(raw)).toBeNull();
+  });
+
+  it('returns null for non-string input', () => {
+    expect(parseSkillMarkdown(null)).toBeNull();
+    expect(parseSkillMarkdown(undefined)).toBeNull();
+  });
+
+  it('handles CRLF line endings', () => {
+    const raw = '---\r\nname: CRLF Skill\r\n---\r\nBody here.';
+    expect(parseSkillMarkdown(raw)).toEqual({
+      name: 'CRLF Skill',
+      description: '',
+      body: 'Body here.',
+    });
+  });
+});
+
+// ── loadSkillCatalog ──────────────────────────────────────────
+
+describe('loadSkillCatalog', () => {
+  function makeIo({ entries, files }) {
+    return {
+      readdir: async () => entries,
+      readFile: async (filePath) => {
+        const content = files[filePath];
+        if (content === undefined) throw new Error('ENOENT');
+        return content;
+      },
+    };
+  }
+
+  it('loads every valid skill found under the directory', async () => {
+    const io = makeIo({
+      entries: ['debugging-coach', 'socratic-questions'],
+      files: {
+        '/skills/debugging-coach/SKILL.md': '---\nname: Debugging Coach\n---\nBody A',
+        '/skills/socratic-questions/SKILL.md': '---\nname: Socratic Questions\n---\nBody B',
+      },
+    });
+    const catalog = await loadSkillCatalog('/skills', io);
+    expect(catalog).toEqual([
+      { slug: 'debugging-coach', name: 'Debugging Coach', description: '', body: 'Body A' },
+      { slug: 'socratic-questions', name: 'Socratic Questions', description: '', body: 'Body B' },
+    ]);
+  });
+
+  it('skips entries with no readable SKILL.md', async () => {
+    const io = makeIo({
+      entries: ['not-a-skill-dir', 'real-skill'],
+      files: {
+        '/skills/real-skill/SKILL.md': '---\nname: Real Skill\n---\nBody',
+      },
+    });
+    const catalog = await loadSkillCatalog('/skills', io);
+    expect(catalog).toEqual([{ slug: 'real-skill', name: 'Real Skill', description: '', body: 'Body' }]);
+  });
+
+  it('skips malformed SKILL.md files (no name field)', async () => {
+    const io = makeIo({
+      entries: ['broken', 'good'],
+      files: {
+        '/skills/broken/SKILL.md': '---\ndescription: missing name\n---\nBody',
+        '/skills/good/SKILL.md': '---\nname: Good\n---\nBody',
+      },
+    });
+    const catalog = await loadSkillCatalog('/skills', io);
+    expect(catalog).toEqual([{ slug: 'good', name: 'Good', description: '', body: 'Body' }]);
+  });
+
+  it('returns [] when the skills directory does not exist', async () => {
+    const io = { readdir: async () => { throw new Error('ENOENT'); }, readFile: async () => '' };
+    expect(await loadSkillCatalog('/missing', io)).toEqual([]);
+  });
+
+  it('returns [] when the directory is empty', async () => {
+    const io = makeIo({ entries: [], files: {} });
+    expect(await loadSkillCatalog('/skills', io)).toEqual([]);
+  });
+});
+
+// ── resolveActiveSkills ───────────────────────────────────────
+
+describe('resolveActiveSkills', () => {
+  const catalog = [
+    { slug: 'a', name: 'A', description: 'desc A', body: 'body A' },
+    { slug: 'b', name: 'B', description: 'desc B', body: 'body B' },
+    { slug: 'c', name: 'C', description: 'desc C', body: 'body C' },
+  ];
+
+  it('returns [] when config.skills is absent', () => {
+    expect(resolveActiveSkills({}, catalog)).toEqual([]);
+  });
+
+  it('returns [] when config.skills is an empty array', () => {
+    expect(resolveActiveSkills({ skills: [] }, catalog)).toEqual([]);
+  });
+
+  it('returns only the catalog entries listed in config.skills', () => {
+    expect(resolveActiveSkills({ skills: ['b'] }, catalog)).toEqual([catalog[1]]);
+  });
+
+  it('preserves the order given in config.skills, not catalog order', () => {
+    expect(resolveActiveSkills({ skills: ['c', 'a'] }, catalog)).toEqual([catalog[2], catalog[0]]);
+  });
+
+  it('silently drops slugs not present in the catalog', () => {
+    expect(resolveActiveSkills({ skills: ['a', 'nonexistent'] }, catalog)).toEqual([catalog[0]]);
+  });
+});
+
+// ── buildSkillsInstructions ───────────────────────────────────
+
+describe('buildSkillsInstructions', () => {
+  it('returns "" for an empty list', () => {
+    expect(buildSkillsInstructions([])).toBe('');
+    expect(buildSkillsInstructions()).toBe('');
+  });
+
+  it('includes a preamble and the skill name, trigger, and body', () => {
+    const result = buildSkillsInstructions([
+      { slug: 'debugging-coach', name: 'Debugging Coach', description: 'When stuck debugging.', body: 'Ask questions.' },
+    ]);
+    expect(result).toContain('optional skills configured for this exercise');
+    expect(result).toContain('## Skill: Debugging Coach');
+    expect(result).toContain('Trigger: When stuck debugging.');
+    expect(result).toContain('Ask questions.');
+  });
+
+  it('omits the Trigger line when description is empty', () => {
+    const result = buildSkillsInstructions([{ slug: 'x', name: 'X', description: '', body: 'Body.' }]);
+    expect(result).not.toContain('Trigger:');
+  });
+
+  it('falls back to slug when name is missing', () => {
+    const result = buildSkillsInstructions([{ slug: 'fallback-slug', description: '', body: 'Body.' }]);
+    expect(result).toContain('## Skill: fallback-slug');
+  });
+
+  it('joins multiple skills with a separator', () => {
+    const result = buildSkillsInstructions([
+      { slug: 'a', name: 'A', description: '', body: 'Body A' },
+      { slug: 'b', name: 'B', description: '', body: 'Body B' },
+    ]);
+    expect(result).toContain('## Skill: A');
+    expect(result).toContain('## Skill: B');
+    expect(result.indexOf('## Skill: A')).toBeLessThan(result.indexOf('## Skill: B'));
+  });
+});
+
+// ── resolveSkillsInstructions ─────────────────────────────────
+
+describe('resolveSkillsInstructions', () => {
+  const catalog = [{ slug: 'debugging-coach', name: 'Debugging Coach', description: 'Trigger desc', body: 'Body' }];
+
+  it('returns "" when no skills are configured', () => {
+    expect(resolveSkillsInstructions({}, catalog)).toBe('');
+  });
+
+  it('builds instructions for configured, catalog-matched skills', () => {
+    const result = resolveSkillsInstructions({ skills: ['debugging-coach'] }, catalog);
+    expect(result).toContain('## Skill: Debugging Coach');
+  });
+
+  it('returns "" when configured skills are not in the catalog', () => {
+    expect(resolveSkillsInstructions({ skills: ['nonexistent'] }, catalog)).toBe('');
+  });
+});
+
+// ── resolveForcedSkillInstructions ────────────────────────────
+
+describe('resolveForcedSkillInstructions', () => {
+  const catalog = [
+    { slug: 'debugging-coach', name: 'Debugging Coach', description: 'When stuck debugging.', body: 'Ask guiding questions.' },
+    { slug: 'not-configured', name: 'Not Configured', description: '', body: 'Unused body.' },
+  ];
+  const config = { skills: ['debugging-coach'] };
+
+  it('returns "" when no slug is given', () => {
+    expect(resolveForcedSkillInstructions('', config, catalog)).toBe('');
+    expect(resolveForcedSkillInstructions(null, config, catalog)).toBe('');
+  });
+
+  it('returns "" for a slug not in the catalog', () => {
+    expect(resolveForcedSkillInstructions('nonexistent', config, catalog)).toBe('');
+  });
+
+  it("returns \"\" for a slug that exists in the catalog but isn't active for this config (can't force-invoke out-of-scope skills)", () => {
+    expect(resolveForcedSkillInstructions('not-configured', config, catalog)).toBe('');
+  });
+
+  it('builds mandatory (not conditional) framing for an active, invoked skill', () => {
+    const result = resolveForcedSkillInstructions('debugging-coach', config, catalog);
+    expect(result).toContain('explicitly invoked');
+    expect(result).toContain('/debugging-coach');
+    expect(result).toContain('Apply it in full');
+    expect(result).toContain('## Skill: Debugging Coach');
+    expect(result).toContain('Normal trigger: When stuck debugging.');
+    expect(result).toContain('Ask guiding questions.');
+  });
+});

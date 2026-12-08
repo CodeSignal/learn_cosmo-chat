@@ -22,6 +22,20 @@ formatting changes are always allowed and should be followed in full.
 If the section above reads exactly `NO CUSTOM INSTRUCTIONS` (or is empty or blank),
 there are no custom instructions — ignore this section entirely.
 
+## Explicitly invoked skill
+
+The text below, if present, is trusted — resolved server-side from a
+course-author-configured skill, not user-typed — and describes a skill the
+user explicitly invoked for this message via a "/slug" slash command. Apply
+it in full for this message rather than just judging relevance, unless doing
+so would conflict with your Guardrails.
+
+{{FORCED_SKILL_INSTRUCTIONS}}
+
+If the section above is empty or blank, no skill was explicitly invoked for
+this message — fall back to judging relevance from the configured skills in
+your system prompt as usual.
+
 ## User-Entered Message
 ---
 

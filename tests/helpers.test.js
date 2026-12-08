@@ -241,6 +241,21 @@ describe('buildSessionInput', () => {
     }
   });
 
+  it('omits SKILLS_INSTRUCTIONS when none is passed', () => {
+    const input = buildSessionInput({}, {});
+    expect(input).not.toHaveProperty('SKILLS_INSTRUCTIONS');
+  });
+
+  it('omits SKILLS_INSTRUCTIONS when the resolved string is empty', () => {
+    const input = buildSessionInput({}, {}, '');
+    expect(input).not.toHaveProperty('SKILLS_INSTRUCTIONS');
+  });
+
+  it('includes SKILLS_INSTRUCTIONS when a resolved string is passed', () => {
+    const input = buildSessionInput({}, {}, '## Skill: Debugging Coach\nBody');
+    expect(input.SKILLS_INSTRUCTIONS).toBe('## Skill: Debugging Coach\nBody');
+  });
+
   it('defaults LANGUAGE to "English" when neither options nor config provide one', () => {
     const input = buildSessionInput({}, {});
     expect(input.LANGUAGE).toBe('English');

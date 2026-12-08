@@ -21,6 +21,12 @@ import {
 } from './lib/model-capabilities.js';
 import { createAgentSession } from './lib/octavus-create.js';
 import { enqueueSessionsWrite } from './lib/sessions-file.js';
+import {
+  loadSkillCatalog,
+  resolveActiveSkills,
+  resolveSkillsInstructions,
+  resolveForcedSkillInstructions,
+} from './lib/skills.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SESSIONS_FILE = path.join(__dirname, 'chat-sessions.json');
@@ -28,6 +34,7 @@ const CONFIG_FILE   = path.join(__dirname, 'chat-config.json');
 const MODELS_FILE   = path.join(__dirname, 'current-models.txt');
 const CAPABILITIES_FILE = path.join(__dirname, 'model-capabilities.json');
 const I18N_DIR      = path.join(__dirname, 'i18n');
+const SKILLS_DIR    = path.join(__dirname, 'skills');
 const app = express();
 const PORT = Number.parseInt(process.env.PORT ?? '3000', 10) || 3000;
 
@@ -108,6 +115,15 @@ app.get('/api/config', async (_req, res) => {
   const body = { ...config };
   if (Object.keys(strings).length > 0) body.strings = strings;
   if (htmlLang) body.htmlLang = htmlLang;
+
+  // Metadata (not full instruction bodies) for the composer's "/" slash-command
+  // menu — the client never resolves skill content itself, only picks a slug.
+  const skillCatalog = await loadSkillCatalog(SKILLS_DIR, fs);
+  const activeSkills = resolveActiveSkills(config, skillCatalog).map(
+    ({ slug, name, description }) => ({ slug, name, description }),
+  );
+  if (activeSkills.length > 0) body.availableSkills = activeSkills;
+
   res.json(body);
 });
 
@@ -168,7 +184,9 @@ function updateSessionsFile(mutator) {
 
 async function createNewSession(options = {}) {
   const config = await readConfig();
-  const input = buildSessionInput(options, config);
+  const skillCatalog = await loadSkillCatalog(SKILLS_DIR, fs);
+  const skillsInstructions = resolveSkillsInstructions(config, skillCatalog);
+  const input = buildSessionInput(options, config, skillsInstructions);
   console.log('[session] Creating with input:', JSON.stringify(input));
   // Dedicated HTTP pool — must not share the streaming trigger dispatcher.
   const sessionId = await createAgentSession({
@@ -362,6 +380,18 @@ app.post('/api/trigger', async (req, res) => {
 
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required' });
+  }
+
+  // The client only ever sends a skill *slug* (FORCED_SKILL) when the user
+  // invokes "/slug" in the composer — never the skill's instructions
+  // themselves. Resolve it here, against this exercise's own config.skills
+  // allowlist, into the trusted FORCED_SKILL_INSTRUCTIONS the protocol expects.
+  if (payload?.input?.FORCED_SKILL) {
+    const slug = payload.input.FORCED_SKILL;
+    delete payload.input.FORCED_SKILL;
+    const [config, skillCatalog] = await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)]);
+    const instructions = resolveForcedSkillInstructions(slug, config, skillCatalog);
+    if (instructions) payload.input.FORCED_SKILL_INSTRUCTIONS = instructions;
   }
 
   const session = octavus.sessions.attach(sessionId);
