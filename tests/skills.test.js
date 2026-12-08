@@ -172,8 +172,14 @@ describe('parseInlineSkill', () => {
     ['missing body', { slug: 's', name: 'N' }],
     ['blank body', { slug: 's', name: 'N', body: '  ' }],
     ['non-string slug', { slug: 1, name: 'N', body: 'B' }],
+    ['a slug with a space', { slug: 'two words', name: 'N', body: 'B' }],
+    ['a slug with punctuation', { slug: 'a/b', name: 'N', body: 'B' }],
   ])('returns null when %s', (_label, entry) => {
     expect(parseInlineSkill(entry)).toBeNull();
+  });
+
+  it('accepts a slug made only of letters, digits, underscores, and hyphens', () => {
+    expect(parseInlineSkill({ slug: 'a1_b-2', name: 'N', body: 'B' })).not.toBeNull();
   });
 
   it('returns null for non-object input', () => {
@@ -223,6 +229,17 @@ describe('resolveActiveSkills', () => {
 
   it('silently drops a malformed inline skill object', () => {
     expect(resolveActiveSkills({ skills: ['a', { name: 'No slug' }] }, catalog)).toEqual([catalog[0]]);
+  });
+
+  it('keeps only the first entry when an inline skill collides with a catalog slug', () => {
+    const inline = { slug: 'a', name: 'Inline A', description: 'Different trigger', body: 'Different body' };
+    expect(resolveActiveSkills({ skills: ['a', inline] }, catalog)).toEqual([catalog[0]]);
+  });
+
+  it('keeps only the first entry when two inline skills collide on slug', () => {
+    const first = { slug: 'dup', name: 'First', description: '', body: 'First body' };
+    const second = { slug: 'dup', name: 'Second', description: '', body: 'Second body' };
+    expect(resolveActiveSkills({ skills: [first, second] }, catalog)).toEqual([first]);
   });
 });
 

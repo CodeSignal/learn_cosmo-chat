@@ -118,6 +118,16 @@ app.get('/api/config', async (_req, res) => {
   // Only attach i18n fields when a catalog matched so the response stays a
   // clean passthrough when language is unset.
   const body = { ...config };
+  // Inline skills embed their instruction body directly in config.skills, so
+  // it must be stripped here too (not only in the availableSkills summary
+  // below), or the client could read it straight off this response.
+  if (Array.isArray(config.skills)) {
+    body.skills = config.skills.map((entry) =>
+      entry && typeof entry === 'object'
+        ? { slug: entry.slug, name: entry.name, description: entry.description }
+        : entry,
+    );
+  }
   if (Object.keys(strings).length > 0) body.strings = strings;
   if (htmlLang) body.htmlLang = htmlLang;
 
