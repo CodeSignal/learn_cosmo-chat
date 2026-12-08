@@ -1951,7 +1951,7 @@ promptInput.addEventListener('keydown', (e) => {
       renderSkillMenu();
       return;
     }
-    if (e.key === 'Tab' || (isEnterKey(e) && !e.shiftKey && !e.isComposing)) {
+    if ((e.key === 'Tab' && !e.shiftKey) || (isEnterKey(e) && !e.shiftKey && !e.isComposing)) {
       e.preventDefault();
       selectSkillMenuItem(skillMenuIndex);
       return;
@@ -2400,12 +2400,14 @@ async function resendOnForkedSession(historyMessages, userText, userFiles) {
 
   const rt = active;
   const filesToSend = userFiles?.length > 0 ? userFiles : undefined;
+  const forcedSkill = parseForcedSkillSlug(userText);
   await rt.chat.send(
     'user-message',
     {
       USER_MESSAGE: userText,
       CUSTOM_INSTRUCTIONS: customInstructionsValue(),
       ...(filesToSend ? { FILES: filesToSend } : {}),
+      ...(forcedSkill && { FORCED_SKILL: forcedSkill }),
     },
     { userMessage: { content: userText, ...(filesToSend ? { files: filesToSend } : {}) } },
   );

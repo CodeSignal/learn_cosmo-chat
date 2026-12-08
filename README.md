@@ -221,6 +221,8 @@ An explicitly invoked skill is applied for that one message regardless of whethe
 
 Create `skills/<slug>/SKILL.md`, add `<slug>` to the relevant `chat-config.json`'s `skills` array, and restart the server (or just reload, since nothing is cached beyond the current session). No agent redeploy is needed; `SKILLS_INSTRUCTIONS` is a fixed input slot already wired into `protocol.yaml` and `system.md`.
 
+`SKILLS_INSTRUCTIONS` is set once when a session is created. Reloading the page or restarting the server resumes the existing conversation (`/api/session`) rather than starting a new one, so it won't pick up the change. After editing a skill, reload and select **New chat** to apply it.
+
 See `skills/debugging-coach/SKILL.md` for a working example.
 
 ## UI translations (i18n)
