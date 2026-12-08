@@ -181,7 +181,7 @@ OpenRouter's `GET /api/v1/models` exposes `supported_parameters` (`reasoning` / 
 
 ## Skills
 
-Skills are a ChatCPT-native way to teach Cosmo a specific, reusable behavior for an exercise — without touching Octavus's platform-level skill sync or redeploying the agent. Each skill is a plain file read fresh at session-creation time, so adding or editing one is as simple as editing a markdown file.
+Skills are a ChatCPT-native way to teach Cosmo a specific, reusable behavior for an exercise, without touching Octavus's platform-level skill sync or redeploying the agent. Each skill is a plain file read fresh at session-creation time, so adding or editing one is as simple as editing a markdown file.
 
 ### How it works
 
@@ -196,8 +196,8 @@ description: Use when the learner pastes an error or says their code "isn't work
 Ask guiding questions instead of handing over a fixed version of the code...
 ```
 
-   - `name` (required) — display label used in the injected instructions.
-   - `description` (optional) — the trigger condition: when this skill should apply. Keep it specific; Cosmo uses it to decide relevance.
+   - `name` (required): display label used in the injected instructions.
+   - `description` (optional): the trigger condition for when this skill should apply. Keep it specific; Cosmo uses it to decide relevance.
    - The body is the instruction text, written the same way as `system.md`.
 
 2. List the skill's directory name (its slug) in `chat-config.json`'s `skills` array to make it available for that exercise:
@@ -208,18 +208,18 @@ Ask guiding questions instead of handing over a fixed version of the code...
 }
 ```
 
-3. At session creation, every listed skill's full instructions are resolved (via `lib/skills.js`) and injected into the system prompt as `SKILLS_INSTRUCTIONS`, framed so Cosmo only applies a skill when the user's current request matches its stated trigger — otherwise it's ignored. There's no tool-call or lazy-loading step, so a skill's content must already make sense sitting in context alongside the others listed for that exercise.
-4. An exercise with no `skills` configured sends nothing — existing `chat-config.json` files are unaffected.
+3. At session creation, every listed skill's full instructions are resolved (via `lib/skills.js`) and injected into the system prompt as `SKILLS_INSTRUCTIONS`, framed so Cosmo only applies a skill when the user's current request matches its stated trigger; otherwise it's ignored. There's no tool-call or lazy-loading step, so each skill's content must make sense sitting in context alongside the others listed for that exercise.
+4. An exercise with no `skills` configured sends nothing: existing `chat-config.json` files are unaffected.
 
 ### Invoking a skill explicitly ("/" slash commands)
 
-Skills are normally left to Cosmo's own judgment — always present in context, applied only when relevant. A learner can also invoke one explicitly by typing `/<slug>` at the start of a message (e.g. `/debugging-coach here's my broken code...`). Typing `/` in the composer opens an autocomplete of that exercise's available skills (slug + description); arrow keys navigate it, Enter/Tab selects, Escape dismisses.
+Skills are normally left to Cosmo's own judgment: always present in context, applied only when relevant. A learner can also invoke one explicitly by typing `/<slug>` at the start of a message (e.g. `/debugging-coach here's my broken code...`). Typing `/` in the composer opens an autocomplete of that exercise's available skills (slug + description); arrow keys navigate it, Enter/Tab selects, Escape dismisses.
 
-An explicitly invoked skill is applied for that one message regardless of whether Cosmo would otherwise judge it relevant — the client only ever sends the chosen slug (`FORCED_SKILL`), never instructions; the server resolves it to the skill's body, re-checked against this exercise's own `skills` allowlist, and delivers it in that message's user turn as `FORCED_SKILL_INSTRUCTIONS` (so a different skill can be forced on different messages in the same session, unlike the always-on `SKILLS_INSTRUCTIONS` set once at session creation).
+An explicitly invoked skill is applied for that one message regardless of whether Cosmo would otherwise judge it relevant. The client only ever sends the chosen slug (`FORCED_SKILL`), never instructions; the server resolves it to the skill's body, re-checked against this exercise's own `skills` allowlist, and delivers it in that message's user turn as `FORCED_SKILL_INSTRUCTIONS`. Unlike the always-on `SKILLS_INSTRUCTIONS` set once at session creation, this is scoped per message, so a different skill can be forced on different messages in the same session.
 
 ### Adding a skill
 
-Create `skills/<slug>/SKILL.md`, add `<slug>` to the relevant `chat-config.json`'s `skills` array, and restart the server (or just reload — nothing is cached beyond the current session). No agent redeploy is needed; `SKILLS_INSTRUCTIONS` is a fixed input slot already wired into `protocol.yaml` and `system.md`.
+Create `skills/<slug>/SKILL.md`, add `<slug>` to the relevant `chat-config.json`'s `skills` array, and restart the server (or just reload, since nothing is cached beyond the current session). No agent redeploy is needed; `SKILLS_INSTRUCTIONS` is a fixed input slot already wired into `protocol.yaml` and `system.md`.
 
 See `skills/debugging-coach/SKILL.md` for a working example.
 

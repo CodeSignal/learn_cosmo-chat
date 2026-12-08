@@ -25,7 +25,7 @@ import {
   loadSkillCatalog,
   resolveActiveSkills,
   resolveSkillsInstructions,
-  resolveForcedSkillInstructions,
+  applyForcedSkill,
 } from './lib/skills.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -109,16 +109,20 @@ async function resolveConfigI18n(config) {
 
 app.get('/api/config', async (_req, res) => {
   const config = await readConfig();
-  const { strings, htmlLang } = await resolveConfigI18n(config);
+  // i18n resolution and skill catalog loading are independent of each other,
+  // both depending only on `config` (or nothing), so run them concurrently.
+  const [{ strings, htmlLang }, skillCatalog] = await Promise.all([
+    resolveConfigI18n(config),
+    loadSkillCatalog(SKILLS_DIR, fs),
+  ]);
   // Only attach i18n fields when a catalog matched so the response stays a
   // clean passthrough when language is unset.
   const body = { ...config };
   if (Object.keys(strings).length > 0) body.strings = strings;
   if (htmlLang) body.htmlLang = htmlLang;
 
-  // Metadata (not full instruction bodies) for the composer's "/" slash-command
-  // menu — the client never resolves skill content itself, only picks a slug.
-  const skillCatalog = await loadSkillCatalog(SKILLS_DIR, fs);
+  // Metadata only (no instruction bodies) for the composer's "/" slash-command
+  // menu: the client never resolves skill content itself, only picks a slug.
   const activeSkills = resolveActiveSkills(config, skillCatalog).map(
     ({ slug, name, description }) => ({ slug, name, description }),
   );
@@ -183,8 +187,7 @@ function updateSessionsFile(mutator) {
 }
 
 async function createNewSession(options = {}) {
-  const config = await readConfig();
-  const skillCatalog = await loadSkillCatalog(SKILLS_DIR, fs);
+  const [config, skillCatalog] = await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)]);
   const skillsInstructions = resolveSkillsInstructions(config, skillCatalog);
   const input = buildSessionInput(options, config, skillsInstructions);
   console.log('[session] Creating with input:', JSON.stringify(input));
@@ -382,16 +385,16 @@ app.post('/api/trigger', async (req, res) => {
     return res.status(400).json({ error: 'sessionId is required' });
   }
 
-  // The client only ever sends a skill *slug* (FORCED_SKILL) when the user
-  // invokes "/slug" in the composer — never the skill's instructions
-  // themselves. Resolve it here, against this exercise's own config.skills
-  // allowlist, into the trusted FORCED_SKILL_INSTRUCTIONS the protocol expects.
-  if (payload?.input?.FORCED_SKILL) {
+  // applyForcedSkill always strips a client-supplied FORCED_SKILL_INSTRUCTIONS
+  // and only ever sets it from a slug resolved against this exercise's
+  // config.skills allowlist — see its own doc comment for why. Only load the
+  // config/catalog (disk reads) when a slug is actually present.
+  if (payload?.input) {
     const slug = payload.input.FORCED_SKILL;
-    delete payload.input.FORCED_SKILL;
-    const [config, skillCatalog] = await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)]);
-    const instructions = resolveForcedSkillInstructions(slug, config, skillCatalog);
-    if (instructions) payload.input.FORCED_SKILL_INSTRUCTIONS = instructions;
+    const [config, skillCatalog] = slug
+      ? await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)])
+      : [null, null];
+    applyForcedSkill(payload.input, config, skillCatalog);
   }
 
   const session = octavus.sessions.attach(sessionId);

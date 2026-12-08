@@ -424,6 +424,7 @@ function teardownRuntime(sid) {
 async function switchSession(sid) {
   clearAttachment();
   promptInput.value = '';
+  closeSkillMenu();
   lastSwitchRequestId = sid;
 
   let rt = sessions.get(sid);
@@ -1800,7 +1801,7 @@ function clearAttachment() {
 // Lets the composer trigger a configured skill explicitly, instead of
 // leaving relevance entirely up to the model. The client only ever knows
 // slugs/descriptions (from /api/config's `availableSkills`, itself narrowed
-// server-side to this exercise's chat-config.json `skills` list) — the
+// server-side to this exercise's chat-config.json `skills` list). The
 // actual instructions are resolved server-side in /api/trigger from the
 // FORCED_SKILL slug this sends, never fabricated or carried by the client.
 let skillMenuMatches = [];
@@ -1829,6 +1830,13 @@ function closeSkillMenu() {
   skillMenuMatches = [];
   skillMenuEl.hidden = true;
   skillMenuEl.innerHTML = '';
+  // These are only ever added while the menu is open (see renderSkillMenu), so
+  // the textarea keeps its normal textbox semantics the rest of the time.
+  promptInput.removeAttribute('role');
+  promptInput.removeAttribute('aria-autocomplete');
+  promptInput.removeAttribute('aria-expanded');
+  promptInput.removeAttribute('aria-controls');
+  promptInput.removeAttribute('aria-activedescendant');
 }
 
 function renderSkillMenu() {
@@ -1839,15 +1847,22 @@ function renderSkillMenu() {
   skillMenuEl.hidden = false;
   skillMenuEl.innerHTML = skillMenuMatches
     .map((skill, i) => `
-      <button type="button" class="skill-menu__item${i === skillMenuIndex ? ' selected' : ''}" data-index="${i}" role="option" aria-selected="${i === skillMenuIndex}">
+      <button type="button" id="skill-menu-option-${i}" class="skill-menu__item${i === skillMenuIndex ? ' selected' : ''}" data-index="${i}" role="option" aria-selected="${i === skillMenuIndex}">
         <span class="skill-menu__name">/${escapeHtml(skill.slug)}</span>
         ${skill.description ? `<span class="skill-menu__desc">${escapeHtml(skill.description)}</span>` : ''}
       </button>
     `)
     .join('');
-  // Arrow-key navigation only moves `skillMenuIndex` — nothing is ever DOM-focused
-  // (the textarea keeps focus), so the browser has no native element to auto-scroll.
+  // Arrow-key navigation only moves `skillMenuIndex`; nothing is ever DOM-focused
+  // (the textarea keeps focus), so the browser has no native element to auto-scroll
+  // and a screen reader needs the combobox/activedescendant wiring below instead.
   skillMenuEl.querySelector('.skill-menu__item.selected')?.scrollIntoView({ block: 'nearest' });
+
+  promptInput.setAttribute('role', 'combobox');
+  promptInput.setAttribute('aria-autocomplete', 'list');
+  promptInput.setAttribute('aria-expanded', 'true');
+  promptInput.setAttribute('aria-controls', 'skillMenu');
+  promptInput.setAttribute('aria-activedescendant', `skill-menu-option-${skillMenuIndex}`);
 }
 
 function selectSkillMenuItem(index) {
@@ -1917,6 +1932,11 @@ async function ensureActiveReady() {
   }
 }
 
+/** True for both the main and numpad Enter key, matching how browsers report it. */
+function isEnterKey(e) {
+  return e.key === 'Enter' || e.key === 'NumpadEnter';
+}
+
 promptInput.addEventListener('keydown', (e) => {
   if (skillMenuMatches.length > 0) {
     if (e.key === 'ArrowDown') {
@@ -1931,7 +1951,7 @@ promptInput.addEventListener('keydown', (e) => {
       renderSkillMenu();
       return;
     }
-    if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === 'NumpadEnter') && !e.shiftKey && !e.isComposing)) {
+    if (e.key === 'Tab' || (isEnterKey(e) && !e.shiftKey && !e.isComposing)) {
       e.preventDefault();
       selectSkillMenuItem(skillMenuIndex);
       return;
@@ -1943,8 +1963,7 @@ promptInput.addEventListener('keydown', (e) => {
     }
   }
 
-  const isEnter = e.key === 'Enter' || e.key === 'NumpadEnter';
-  if (!isEnter || e.isComposing) return;
+  if (!isEnterKey(e) || e.isComposing) return;
   if (e.shiftKey) return; // Shift+Enter / Shift+Return → new line
   if (!isComposerSendAllowed()) return;
   e.preventDefault();

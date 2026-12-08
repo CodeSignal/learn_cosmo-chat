@@ -50,7 +50,7 @@ triggers:
       FORCED_SKILL_INSTRUCTIONS:
         type: string
         optional: true
-        description: Instructions for a skill the user explicitly invoked for this message via a "/slug" slash command, resolved server-side from skills/<slug>/SKILL.md. Delivered in the user turn (not the system prompt) since it applies to one message, not the whole session.
+        description: Instructions for a skill the user explicitly invoked for this message via a "/slug" slash command, resolved server-side from skills/<slug>/SKILL.md. Delivered in the user turn because it applies to one message, not the whole session.
 
 
 skills:
