@@ -88,6 +88,35 @@ describe('GET /api/config', () => {
     expect(res.body.strings.Settings).toBe('Configuración');
     expect(res.body.language).toBe('Spanish');
   });
+
+  it('includes availableSkills metadata (no body text) for configured, catalog-matched skills', async () => {
+    fs.readdir = vi.fn().mockImplementation((dir) => {
+      const path = String(dir);
+      if (path.includes('skills')) return Promise.resolve(['debugging-coach']);
+      return Promise.resolve([]);
+    });
+    fs.readFile.mockImplementation((p) => {
+      const path = String(p);
+      if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ skills: ['debugging-coach'] }));
+      if (path.endsWith('debugging-coach/SKILL.md') || path.endsWith('debugging-coach\\SKILL.md')) {
+        return Promise.resolve('---\nname: Debugging Coach\ndescription: When stuck.\n---\nAsk guiding questions.');
+      }
+      return Promise.reject(new Error('ENOENT'));
+    });
+    const res = await request(app).get('/api/config');
+    expect(res.status).toBe(200);
+    expect(res.body.availableSkills).toEqual([
+      { slug: 'debugging-coach', name: 'Debugging Coach', description: 'When stuck.' },
+    ]);
+  });
+
+  it('omits availableSkills when no skills are configured', async () => {
+    fs.readdir = vi.fn().mockResolvedValue([]);
+    fs.readFile.mockResolvedValue('{}');
+    const res = await request(app).get('/api/config');
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('availableSkills');
+  });
 });
 
 // ── GET /api/models ───────────────────────────────────────────
@@ -280,6 +309,40 @@ describe('POST /api/sessions', () => {
 
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(fs.writeFile).not.toHaveBeenCalled();
+  });
+
+  it('resolves configured skills into SKILLS_INSTRUCTIONS', async () => {
+    fs.readdir = vi.fn().mockResolvedValue(['debugging-coach']);
+    fs.readFile.mockImplementation((p) => {
+      const path = String(p);
+      if (path.includes('chat-sessions')) return Promise.resolve(JSON.stringify({ sessions: [] }));
+      if (path.includes('chat-config')) {
+        return Promise.resolve(JSON.stringify({ skills: ['debugging-coach'] }));
+      }
+      if (path.endsWith('debugging-coach/SKILL.md') || path.endsWith('debugging-coach\\SKILL.md')) {
+        return Promise.resolve('---\nname: Debugging Coach\ndescription: When stuck.\n---\nAsk guiding questions.');
+      }
+      return Promise.reject(new Error('ENOENT'));
+    });
+    fs.writeFile.mockResolvedValue(undefined);
+
+    const res = await request(app).post('/api/sessions').send({});
+
+    expect(res.status).toBe(200);
+    const input = createAgentSession.mock.calls[0][0].input;
+    expect(input.SKILLS_INSTRUCTIONS).toContain('## Skill: Debugging Coach');
+    expect(input.SKILLS_INSTRUCTIONS).toContain('Ask guiding questions.');
+  });
+
+  it('omits SKILLS_INSTRUCTIONS when no skills are configured', async () => {
+    fs.readdir = vi.fn().mockResolvedValue([]);
+    mockSessionsFile({ sessions: [] });
+
+    const res = await request(app).post('/api/sessions').send({});
+
+    expect(res.status).toBe(200);
+    const input = createAgentSession.mock.calls[0][0].input;
+    expect(input).not.toHaveProperty('SKILLS_INSTRUCTIONS');
   });
 });
 

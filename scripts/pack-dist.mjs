@@ -101,6 +101,7 @@ copy(path.join(ROOT, 'design-system'), path.join(DIST, 'design-system'), (src) =
   return !rel.split(path.sep).includes('.git');
 });
 copy(path.join(ROOT, 'i18n'), path.join(DIST, 'i18n'));
+copy(path.join(ROOT, 'skills'), path.join(DIST, 'skills'));
 copy(path.join(ROOT, 'current-models.txt'), path.join(DIST, 'current-models.txt'));
 copy(path.join(ROOT, 'model-capabilities.json'), path.join(DIST, 'model-capabilities.json'));
 copy(path.join(ROOT, '.env.example'), path.join(DIST, '.env.example'));

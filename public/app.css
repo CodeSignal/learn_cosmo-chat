@@ -1381,6 +1381,62 @@ textarea.input.composer__textarea:focus-visible {
   overflow: visible;
 }
 
+/* "/" slash-command menu for skills — anchored above the textarea since the
+   composer sits at the bottom of the viewport (unlike the design system's
+   toggle-anchored .dropdown-menu, which opens downward). */
+.skill-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--UI-Spacing-spacing-xxs);
+  padding: var(--UI-Spacing-spacing-mxs);
+  background: var(--Colors-Dropdown-Panel);
+  border: 1px solid var(--Colors-Dropdown-Panel-Stroke);
+  border-radius: var(--UI-Radius-radius-s);
+  box-shadow: 0px 12px 38px 0px var(--Colors-Shadow-Float);
+  z-index: 2;
+}
+
+.skill-menu[hidden] {
+  display: none;
+}
+
+.skill-menu__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--UI-Spacing-spacing-xs) var(--Menu-Item-Padding-Horizontal);
+  background: transparent;
+  border: none;
+  border-radius: var(--Menu-Item-Roundness);
+  cursor: pointer;
+  text-align: left;
+  font-family: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+.skill-menu__item:hover,
+.skill-menu__item.selected {
+  background: var(--Colors-Menu-Option-Hover);
+}
+
+.skill-menu__name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--Colors-Text-Body-Default);
+}
+
+.skill-menu__desc {
+  font-size: 12px;
+  color: var(--Colors-Text-Body-Light);
+}
+
 /* Attachment previews (96×96 thumbnails above the prompt) */
 .composer__attachment {
   display: flex;

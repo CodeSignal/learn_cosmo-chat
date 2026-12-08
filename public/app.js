@@ -209,6 +209,7 @@ const settingsBtn         = document.getElementById('settingsBtn');
 const historyHeading      = document.getElementById('historyHeading');
 const sidebarSpacer       = document.getElementById('sidebarSpacer');
 const conversationHeading = document.getElementById('conversationHeading');
+const skillMenuEl         = document.getElementById('skillMenu');
 
 /** True when the viewport is near the bottom of the chat log (follow new tokens without snapping when scrolled up). */
 function isChatNearBottom(thPx = 120) {
@@ -423,6 +424,7 @@ function teardownRuntime(sid) {
 async function switchSession(sid) {
   clearAttachment();
   promptInput.value = '';
+  closeSkillMenu();
   lastSwitchRequestId = sid;
 
   let rt = sessions.get(sid);
@@ -1597,11 +1599,13 @@ async function sendMessage() {
   if (!isComposerSendAllowed()) return;
 
   const text = promptInput.value.trim();
+  const forcedSkill = parseForcedSkillSlug(text);
   const savedItems = fileItems.slice();
   const readyRefs = savedItems.filter((i) => i.status === 'ready').map((i) => i.ref);
   if (!text && readyRefs.length === 0) return;
 
   promptInput.value = '';
+  closeSkillMenu();
   const filesToSend = readyRefs;
   clearAttachment();
   updateSendBtn();
@@ -1625,6 +1629,7 @@ async function sendMessage() {
         USER_MESSAGE: text,
         CUSTOM_INSTRUCTIONS: customInstructionsValue(),
         ...(filesToSend.length > 0 && { FILES: filesToSend }),
+        ...(forcedSkill && { FORCED_SKILL: forcedSkill }),
       },
       {
         userMessage: {
@@ -1792,8 +1797,115 @@ function clearAttachment() {
   renderAttachmentPreview();
 }
 
+// ── Skill slash commands ──────────────────────────────────────
+// Lets the composer trigger a configured skill explicitly, instead of
+// leaving relevance entirely up to the model. The client only ever knows
+// slugs/descriptions (from /api/config's `availableSkills`, itself narrowed
+// server-side to this exercise's chat-config.json `skills` list). The
+// actual instructions are resolved server-side in /api/trigger from the
+// FORCED_SKILL slug this sends, never fabricated or carried by the client.
+let skillMenuMatches = [];
+let skillMenuIndex = 0;
+
+function availableSkills() {
+  return Array.isArray(chatConfig.availableSkills) ? chatConfig.availableSkills : [];
+}
+
+/** The partial slug being typed (e.g. "" or "deb" for "/" or "/deb"), or null when not in a slash-command context. */
+function parseSkillQuery(text) {
+  const match = /^\/([a-zA-Z0-9_-]*)$/.exec(text);
+  return match ? match[1] : null;
+}
+
+/** The slug of a *complete, known* slash command at the start of the (trimmed) message, or null. */
+function parseForcedSkillSlug(text) {
+  const match = /^\/([a-zA-Z0-9_-]+)(?:\s|$)/.exec(text);
+  if (!match) return null;
+  const slug = match[1];
+  return availableSkills().some((s) => s.slug === slug) ? slug : null;
+}
+
+function closeSkillMenu() {
+  if (skillMenuMatches.length === 0 && skillMenuEl.hidden) return;
+  skillMenuMatches = [];
+  skillMenuEl.hidden = true;
+  skillMenuEl.innerHTML = '';
+  // These are only ever added while the menu is open (see renderSkillMenu), so
+  // the textarea keeps its normal textbox semantics the rest of the time.
+  promptInput.removeAttribute('role');
+  promptInput.removeAttribute('aria-autocomplete');
+  promptInput.removeAttribute('aria-expanded');
+  promptInput.removeAttribute('aria-controls');
+  promptInput.removeAttribute('aria-activedescendant');
+}
+
+function renderSkillMenu() {
+  if (skillMenuMatches.length === 0) {
+    closeSkillMenu();
+    return;
+  }
+  skillMenuEl.hidden = false;
+  skillMenuEl.innerHTML = skillMenuMatches
+    .map((skill, i) => `
+      <button type="button" id="skill-menu-option-${i}" class="skill-menu__item${i === skillMenuIndex ? ' selected' : ''}" data-index="${i}" role="option" aria-selected="${i === skillMenuIndex}">
+        <span class="skill-menu__name">/${escapeHtml(skill.slug)}</span>
+        ${skill.description ? `<span class="skill-menu__desc">${escapeHtml(skill.description)}</span>` : ''}
+      </button>
+    `)
+    .join('');
+  // Arrow-key navigation only moves `skillMenuIndex`; nothing is ever DOM-focused
+  // (the textarea keeps focus), so the browser has no native element to auto-scroll
+  // and a screen reader needs the combobox/activedescendant wiring below instead.
+  skillMenuEl.querySelector('.skill-menu__item.selected')?.scrollIntoView({ block: 'nearest' });
+
+  promptInput.setAttribute('role', 'combobox');
+  promptInput.setAttribute('aria-autocomplete', 'list');
+  promptInput.setAttribute('aria-expanded', 'true');
+  promptInput.setAttribute('aria-controls', 'skillMenu');
+  promptInput.setAttribute('aria-activedescendant', `skill-menu-option-${skillMenuIndex}`);
+}
+
+function selectSkillMenuItem(index) {
+  const skill = skillMenuMatches[index];
+  if (!skill) return;
+  promptInput.value = `/${skill.slug} `;
+  closeSkillMenu();
+  updateSendBtn();
+  promptInput.focus();
+  const len = promptInput.value.length;
+  promptInput.setSelectionRange(len, len);
+}
+
+function updateSkillMenu() {
+  const skills = availableSkills();
+  const query = skills.length > 0 ? parseSkillQuery(promptInput.value) : null;
+  if (query === null) {
+    closeSkillMenu();
+    return;
+  }
+  const q = query.toLowerCase();
+  skillMenuMatches = skills.filter((s) => s.slug.toLowerCase().startsWith(q));
+  skillMenuIndex = 0;
+  renderSkillMenu();
+}
+
+skillMenuEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.skill-menu__item');
+  if (!btn) return;
+  selectSkillMenuItem(Number(btn.dataset.index));
+});
+
+document.addEventListener('click', (e) => {
+  if (skillMenuMatches.length === 0) return;
+  if (skillMenuEl.contains(e.target) || promptInput.contains(e.target)) return;
+  closeSkillMenu();
+});
+
 // ── Input wiring ──────────────────────────────────────────────
-promptInput.addEventListener('input', updateSendBtn);
+promptInput.addEventListener('input', () => {
+  updateSendBtn();
+  updateSkillMenu();
+});
 
 function isComposerSendAllowed() {
   // Pending new chats have no OctavusChat yet, but the user should still be
@@ -1820,9 +1932,38 @@ async function ensureActiveReady() {
   }
 }
 
+/** True for both the main and numpad Enter key, matching how browsers report it. */
+function isEnterKey(e) {
+  return e.key === 'Enter' || e.key === 'NumpadEnter';
+}
+
 promptInput.addEventListener('keydown', (e) => {
-  const isEnter = e.key === 'Enter' || e.key === 'NumpadEnter';
-  if (!isEnter || e.isComposing) return;
+  if (skillMenuMatches.length > 0) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      skillMenuIndex = (skillMenuIndex + 1) % skillMenuMatches.length;
+      renderSkillMenu();
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      skillMenuIndex = (skillMenuIndex - 1 + skillMenuMatches.length) % skillMenuMatches.length;
+      renderSkillMenu();
+      return;
+    }
+    if ((e.key === 'Tab' && !e.shiftKey) || (isEnterKey(e) && !e.shiftKey && !e.isComposing)) {
+      e.preventDefault();
+      selectSkillMenuItem(skillMenuIndex);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSkillMenu();
+      return;
+    }
+  }
+
+  if (!isEnterKey(e) || e.isComposing) return;
   if (e.shiftKey) return; // Shift+Enter / Shift+Return → new line
   if (!isComposerSendAllowed()) return;
   e.preventDefault();
@@ -2259,12 +2400,14 @@ async function resendOnForkedSession(historyMessages, userText, userFiles) {
 
   const rt = active;
   const filesToSend = userFiles?.length > 0 ? userFiles : undefined;
+  const forcedSkill = parseForcedSkillSlug(userText);
   await rt.chat.send(
     'user-message',
     {
       USER_MESSAGE: userText,
       CUSTOM_INSTRUCTIONS: customInstructionsValue(),
       ...(filesToSend ? { FILES: filesToSend } : {}),
+      ...(forcedSkill && { FORCED_SKILL: forcedSkill }),
     },
     { userMessage: { content: userText, ...(filesToSend ? { files: filesToSend } : {}) } },
   );

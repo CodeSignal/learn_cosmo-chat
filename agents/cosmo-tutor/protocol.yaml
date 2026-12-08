@@ -19,6 +19,11 @@ input:
     optional: true
     default: ""
     description: Additional instructions appended to the system prompt at session creation.
+  SKILLS_INSTRUCTIONS:
+    type: string
+    optional: true
+    default: ""
+    description: Instructions for the skills enabled in chat-config.json's `skills` list, resolved from skills/<slug>/SKILL.md at session creation.
   VERBOSITY_INSTRUCTIONS:
     type: string
     optional: true
@@ -42,6 +47,10 @@ triggers:
       FILES:
         type: file[]
         optional: true
+      FORCED_SKILL_INSTRUCTIONS:
+        type: string
+        optional: true
+        description: Instructions for a skill the user explicitly invoked for this message via a "/slug" slash command, resolved server-side from skills/<slug>/SKILL.md. Delivered in the user turn because it applies to one message, not the whole session.
 
 
 skills:
@@ -54,6 +63,7 @@ agent:
   system: system
   input:
     EXTRA_INSTRUCTIONS: EXTRA_INSTRUCTIONS
+    SKILLS_INSTRUCTIONS: SKILLS_INSTRUCTIONS
     VERBOSITY_INSTRUCTIONS: VERBOSITY_INSTRUCTIONS
     LANGUAGE: LANGUAGE
   temperature: TEMPERATURE
@@ -70,7 +80,7 @@ handlers:
       block: add-message
       role: user
       prompt: user-message
-      input: [USER_MESSAGE, CUSTOM_INSTRUCTIONS, FILES]
+      input: [USER_MESSAGE, CUSTOM_INSTRUCTIONS, FILES, FORCED_SKILL_INSTRUCTIONS]
       files: [FILES]
       uiContent: USER_MESSAGE
       display: hidden
