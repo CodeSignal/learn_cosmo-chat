@@ -223,6 +223,26 @@ Create `skills/<slug>/SKILL.md`, add `<slug>` to the relevant `chat-config.json`
 
 `SKILLS_INSTRUCTIONS` is set once when a session is created. Reloading the page or restarting the server resumes the existing conversation (`/api/session`) rather than starting a new one, so it won't pick up the change. After editing a skill, reload and select **New chat** to apply it.
 
+### Inline skills (config-only, no file)
+
+For a skill that's one-off to a single exercise and not worth adding to the shared `skills/` catalog, define it directly in that exercise's `skills` array as an object instead of a slug string:
+
+```json
+{
+  "skills": [
+    "debugging-coach",
+    {
+      "slug": "pep8-nudge",
+      "name": "PEP 8 Nudge",
+      "description": "Use when the learner's Python code has an obvious style issue.",
+      "body": "Point out the specific PEP 8 violation and suggest the idiomatic fix."
+    }
+  ]
+}
+```
+
+The object's fields are `slug`, `name`, `description`, and `body` — the same fields as a `SKILL.md`'s frontmatter and body, with `description` the only optional one. `slug` doubles as the `/<slug>` invocation command and the skill's unique identifier. Otherwise it behaves like a catalog skill: it applies conditionally, can be force-invoked with `/pep8-nudge`, and appears in the composer's autocomplete. A malformed inline entry (missing `slug`, `name`, or `body`) is dropped silently, the same as a malformed `SKILL.md`. String slugs and inline objects can be freely mixed in the same `skills` array.
+
 See `skills/debugging-coach/SKILL.md` for a working example.
 
 ## UI translations (i18n)

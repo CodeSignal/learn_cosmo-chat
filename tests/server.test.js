@@ -117,6 +117,30 @@ describe('GET /api/config', () => {
     expect(res.status).toBe(200);
     expect(res.body).not.toHaveProperty('availableSkills');
   });
+
+  it('strips an inline skill body out of the raw config.skills passthrough', async () => {
+    fs.readdir = vi.fn().mockResolvedValue([]);
+    const inlineSkill = {
+      slug: 'pep8-nudge',
+      name: 'PEP 8 Nudge',
+      description: 'Use when Python style is off.',
+      body: 'Secret instructions that must not reach the client.',
+    };
+    fs.readFile.mockResolvedValue(JSON.stringify({ skills: [inlineSkill] }));
+    const res = await request(app).get('/api/config');
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body)).not.toContain('Secret instructions');
+    expect(res.body.skills).toEqual([
+      { slug: 'pep8-nudge', name: 'PEP 8 Nudge', description: 'Use when Python style is off.' },
+    ]);
+  });
+
+  it('leaves catalog slug strings in config.skills untouched', async () => {
+    fs.readdir = vi.fn().mockResolvedValue([]);
+    fs.readFile.mockResolvedValue(JSON.stringify({ skills: ['debugging-coach'] }));
+    const res = await request(app).get('/api/config');
+    expect(res.body.skills).toEqual(['debugging-coach']);
+  });
 });
 
 // ── GET /api/models ───────────────────────────────────────────
