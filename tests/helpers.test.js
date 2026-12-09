@@ -115,18 +115,66 @@ describe('readJsonFile', () => {
 
 // ── writeJsonFile ─────────────────────────────────────────────
 
-describe('writeJsonFile', () => {
-  beforeEach(() => vi.resetAllMocks());
+function enoent() {
+  const err = new Error('ENOENT');
+  err.code = 'ENOENT';
+  return err;
+}
 
-  it('writes pretty-printed JSON to the specified path', async () => {
-    fs.writeFile.mockResolvedValue(undefined);
-    await writeJsonFile('/out.json', { a: 1 });
-    expect(fs.writeFile).toHaveBeenCalledWith('/out.json', JSON.stringify({ a: 1 }, null, 2));
+describe('writeJsonFile', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    fs.stat.mockRejectedValue(enoent());
   });
 
-  it('propagates write errors', async () => {
+  it('writes pretty-printed JSON to a temp file at the default mode, then renames it over the target', async () => {
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockResolvedValue(undefined);
+    await writeJsonFile('/dir/out.json', { a: 1 });
+
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    const [tempPath, contents, options] = fs.writeFile.mock.calls[0];
+    expect(tempPath).toMatch(/^\/dir\/\.out\.json\..+\.tmp$/);
+    expect(contents).toBe(JSON.stringify({ a: 1 }, null, 2));
+    expect(options).toEqual({ mode: 0o666 });
+    expect(fs.chmod).not.toHaveBeenCalled();
+
+    expect(fs.rename).toHaveBeenCalledWith(tempPath, '/dir/out.json');
+  });
+
+  it('creates the temp file at the existing mode, then chmods it again to survive the umask', async () => {
+    fs.stat.mockResolvedValue({ mode: 0o100600 });
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.chmod.mockResolvedValue(undefined);
+    fs.rename.mockResolvedValue(undefined);
+    await writeJsonFile('/dir/out.json', { a: 1 });
+
+    const [tempPath, , options] = fs.writeFile.mock.calls[0];
+    expect(options).toEqual({ mode: 0o600 });
+    expect(fs.chmod).toHaveBeenCalledWith(tempPath, 0o600);
+    expect(fs.chmod.mock.invocationCallOrder[0]).toBeLessThan(fs.rename.mock.invocationCallOrder[0]);
+  });
+
+  it('aborts without writing when stat fails for a reason other than a missing file', async () => {
+    fs.stat.mockRejectedValue(Object.assign(new Error('EACCES'), { code: 'EACCES' }));
+    await expect(writeJsonFile('/dir/out.json', { a: 1 })).rejects.toThrow('EACCES');
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
+
+  it('leaves the target untouched and propagates the error when the temp write fails', async () => {
     fs.writeFile.mockRejectedValue(new Error('EACCES'));
-    await expect(writeJsonFile('/readonly.json', {})).rejects.toThrow('EACCES');
+    fs.unlink.mockResolvedValue(undefined);
+    await expect(writeJsonFile('/readonly/out.json', {})).rejects.toThrow('EACCES');
+    expect(fs.rename).not.toHaveBeenCalled();
+  });
+
+  it('cleans up the temp file and propagates the error when the rename fails', async () => {
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockRejectedValue(new Error('EACCES'));
+    fs.unlink.mockResolvedValue(undefined);
+    await expect(writeJsonFile('/dir/out.json', { a: 1 })).rejects.toThrow('EACCES');
+    const [tempPath] = fs.writeFile.mock.calls[0];
+    expect(fs.unlink).toHaveBeenCalledWith(tempPath);
   });
 });
 
