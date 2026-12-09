@@ -294,10 +294,15 @@ app.get('/api/session', async (req, res) => {
     );
     // With history hidden, keep only the resumed session; discard any others.
     if (config.hideHistory && data.sessions.length > 1) {
-      await updateSessionsFile((current) => {
-        current.sessions = [latest];
-        return current;
-      });
+      try {
+        await updateSessionsFile((current) => {
+          current.sessions = [latest];
+          return current;
+        });
+      } catch (err) {
+        console.error('[session] Error trimming hidden history:', err);
+        return res.status(500).json({ error: 'Failed to resume session' });
+      }
     }
     return res.json({ sessionId: latest.session_id, messages: latest.messages });
   }
@@ -334,10 +339,15 @@ app.post('/api/sessions', async (req, res) => {
 // ── DELETE /api/sessions/:sessionId ──────────────────────────
 app.delete('/api/sessions/:sessionId', async (req, res) => {
   const { sessionId } = req.params;
-  await updateSessionsFile((data) => {
-    data.sessions = data.sessions.filter((s) => s.session_id !== sessionId);
-    return data;
-  });
+  try {
+    await updateSessionsFile((data) => {
+      data.sessions = data.sessions.filter((s) => s.session_id !== sessionId);
+      return data;
+    });
+  } catch (err) {
+    console.error('[sessions] Error deleting session:', err);
+    return res.status(500).json({ error: 'Failed to delete session' });
+  }
   res.json({ ok: true });
 });
 

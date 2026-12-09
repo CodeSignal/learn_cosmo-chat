@@ -78,7 +78,34 @@ const sessions = (data.sessions ?? [])
   .filter((s) => s.messages && s.messages.length > 0)
   .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
 
+// Returns the heading lines for the learner's saved skills (chat-sessions.json's
+// `skills` array), or an empty array when --print-skills was not passed.
+// Defined before the no-conversations check below so skills still print
+// after every conversation has been deleted.
+function skillsHeadingLines() {
+  if (!printSkills) return [];
+  const skills = Array.isArray(data.skills) ? data.skills : [];
+  if (skills.length === 0) {
+    return ['# Learner Skills', '', '_No learner-authored skills saved._', '', '---', ''];
+  }
+  const lines = ['# Learner Skills', ''];
+  skills.forEach((skill) => {
+    const body = skill.body || '';
+    // Fence must be longer than any backtick run already in the body, or it
+    // would close early instead of containing it.
+    const longestRun = Math.max(2, ...(body.match(/`+/g) || ['']).map((run) => run.length));
+    const fence = '`'.repeat(longestRun + 1);
+    lines.push(`## ${skill.name || skill.slug}`);
+    if (skill.description) lines.push(`*${skill.description}*`, '');
+    lines.push(fence, body, fence, '');
+  });
+  lines.push('---', '');
+  return lines;
+}
+
 if (sessions.length === 0) {
+  const skillsHeading = skillsHeadingLines();
+  if (skillsHeading.length > 0) console.log(skillsHeading.join('\n'));
   console.log('No conversations found.');
   process.exit(0);
 }
@@ -115,26 +142,6 @@ function settingsHeadingLines() {
     '---',
     '',
   ];
-}
-
-// Returns the heading lines for the learner's saved skills (chat-sessions.json's
-// `skills` array), or an empty array when --print-skills was not passed.
-// Unlike settingsHeadingLines, this needs no separate file read: skills live
-// in the same chat-sessions.json already loaded into `data` above.
-function skillsHeadingLines() {
-  if (!printSkills) return [];
-  const skills = Array.isArray(data.skills) ? data.skills : [];
-  if (skills.length === 0) {
-    return ['# Learner Skills', '', '_No learner-authored skills saved._', '', '---', ''];
-  }
-  const lines = ['# Learner Skills', ''];
-  skills.forEach((skill) => {
-    lines.push(`## ${skill.name || skill.slug}`);
-    if (skill.description) lines.push(`*${skill.description}*`, '');
-    lines.push('```', skill.body || '', '```', '');
-  });
-  lines.push('---', '');
-  return lines;
 }
 
 function formatDate(iso) {

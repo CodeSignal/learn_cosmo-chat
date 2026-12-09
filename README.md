@@ -253,7 +253,7 @@ When `allowLearnerSkills` is `true`, learners can build and save their own skill
 Key differences from a course-author skill:
 
 - **Force-invoke only.** A learner skill never participates in Cosmo's own ambient relevance judgment; it only ever fires when the learner explicitly types `/<slug>`.
-- **Persisted per machine, not per exercise.** Saved to `learner-skills.json` at the project root, gitignored alongside `chat-sessions.json`. It survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
+- **Persisted per machine, not per exercise.** Saved to the `skills` array in `chat-sessions.json`, gitignored. It survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
 - **No shadowing.** A slug that collides with a course-author skill is rejected at creation time, so a learner never ends up with a saved skill that quietly never fires.
 - **Capped** at 20 saved skills and 2000 characters per body.
 
@@ -367,8 +367,7 @@ chat-cpt/
 ├── model-capabilities.json   # Generated Thinking capability snapshot (refresh via npm script)
 ├── chat-config.json          # Runtime configuration (see Configuration section)
 ├── chat-config.example.json  # Reference template for chat-config.json
-├── chat-sessions.json        # Auto-generated session storage (gitignored)
-├── learner-skills.json       # Auto-generated learner-authored skills (gitignored)
+├── chat-sessions.json        # Auto-generated session storage and learner-authored skills (gitignored)
 ├── .env                      # Secret credentials (gitignored)
 └── package.json
 ```
@@ -390,7 +389,7 @@ Conversations are stored in `chat-sessions.json` at the project root. This file 
 }
 ```
 
-When `allowLearnerSkills` is `true`, a learner's saved skills live in `learner-skills.json` at the project root (also gitignored). See [Learner-authored skills](#learner-authored-skills) for its durability guarantees.
+When `allowLearnerSkills` is `true`, a learner's saved skills live in this same file's top-level `skills` array. See [Learner-authored skills](#learner-authored-skills) for its durability guarantees.
 
 ## License
 
