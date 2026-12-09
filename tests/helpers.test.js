@@ -118,15 +118,33 @@ describe('readJsonFile', () => {
 describe('writeJsonFile', () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it('writes pretty-printed JSON to the specified path', async () => {
+  it('writes pretty-printed JSON to a temp file, then renames it over the target', async () => {
     fs.writeFile.mockResolvedValue(undefined);
-    await writeJsonFile('/out.json', { a: 1 });
-    expect(fs.writeFile).toHaveBeenCalledWith('/out.json', JSON.stringify({ a: 1 }, null, 2));
+    fs.rename.mockResolvedValue(undefined);
+    await writeJsonFile('/dir/out.json', { a: 1 });
+
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    const [tempPath, contents] = fs.writeFile.mock.calls[0];
+    expect(tempPath).toMatch(/^\/dir\/\.out\.json\..+\.tmp$/);
+    expect(contents).toBe(JSON.stringify({ a: 1 }, null, 2));
+
+    expect(fs.rename).toHaveBeenCalledWith(tempPath, '/dir/out.json');
   });
 
-  it('propagates write errors', async () => {
+  it('leaves the target untouched and propagates the error when the temp write fails', async () => {
     fs.writeFile.mockRejectedValue(new Error('EACCES'));
-    await expect(writeJsonFile('/readonly.json', {})).rejects.toThrow('EACCES');
+    fs.unlink.mockResolvedValue(undefined);
+    await expect(writeJsonFile('/readonly/out.json', {})).rejects.toThrow('EACCES');
+    expect(fs.rename).not.toHaveBeenCalled();
+  });
+
+  it('cleans up the temp file and propagates the error when the rename fails', async () => {
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockRejectedValue(new Error('EACCES'));
+    fs.unlink.mockResolvedValue(undefined);
+    await expect(writeJsonFile('/dir/out.json', { a: 1 })).rejects.toThrow('EACCES');
+    const [tempPath] = fs.writeFile.mock.calls[0];
+    expect(fs.unlink).toHaveBeenCalledWith(tempPath);
   });
 });
 
