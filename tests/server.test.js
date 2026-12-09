@@ -699,6 +699,23 @@ describe('DELETE /api/learner-skills/:slug', () => {
     const res = await request(app).delete('/api/learner-skills/delete-me');
     expect(res.status).toBe(500);
   });
+
+  it('aborts the write instead of overwriting the store when it cannot be read', async () => {
+    // An unreadable store (corrupt JSON, EACCES, ...) must never look like an
+    // empty one to the write path: writing that back would wipe out every
+    // skill already on disk instead of just rejecting this one request.
+    fs.readFile.mockImplementation((p) => {
+      const path = String(p);
+      if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
+      if (path.includes('learner-skills')) return Promise.resolve('not valid json');
+      return Promise.reject(new Error('ENOENT'));
+    });
+    fs.writeFile.mockResolvedValue(undefined);
+
+    const res = await request(app).delete('/api/learner-skills/delete-me');
+    expect(res.status).toBe(500);
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
 });
 
 // ── POST /api/learner-skills/draft ─────────────────────────────

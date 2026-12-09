@@ -2050,6 +2050,10 @@ async function openLearnerSkillsModal(draft, initialError) {
   }
 
   let currentSkills = [];
+  // Set once the initial load fails, so a mutation that was waiting on it
+  // knows the list it would build on top of is incomplete rather than
+  // genuinely empty, and refuses to save over it blind.
+  let listUnavailable = false;
 
   function applySkillsUpdate(skills) {
     currentSkills = skills;
@@ -2061,11 +2065,16 @@ async function openLearnerSkillsModal(draft, initialError) {
   async function refreshList() {
     try {
       applySkillsUpdate(await fetchLearnerSkills());
+      listUnavailable = false;
     } catch {
       // Leave currentSkills as it was — replacing it with [] on a merely
       // transient load failure would make the learner think their skills
       // were gone.
-      errorEl.textContent = t('Could not load your skills.');
+      listUnavailable = true;
+      const loadError = t('Could not load your skills.');
+      // Append rather than overwrite: this can follow an initialError already
+      // shown from a failed draft, and the learner needs to see both.
+      errorEl.textContent = errorEl.hidden ? loadError : `${errorEl.textContent} ${loadError}`;
       errorEl.hidden = false;
     }
   }
@@ -2083,6 +2092,7 @@ async function openLearnerSkillsModal(draft, initialError) {
     const slug = btn.closest('.learner-skill-row')?.dataset.slug;
     if (!slug) return;
     await initialLoad;
+    if (listUnavailable) return;
     errorEl.hidden = true;
     try {
       const res = await fetch(`/api/learner-skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
@@ -2104,6 +2114,11 @@ async function openLearnerSkillsModal(draft, initialError) {
   // regardless of how long the skills list or form grows.
   async function handleSave(saveBtn) {
     await initialLoad;
+    if (listUnavailable) {
+      errorEl.textContent = t('Could not load your skills.');
+      errorEl.hidden = false;
+      return;
+    }
     errorEl.hidden = true;
     const payload = {
       slug: slugEl.value.trim(),
