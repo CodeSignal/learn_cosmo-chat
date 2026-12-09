@@ -8,6 +8,7 @@ vi.mock('fs/promises', () => ({
     writeFile: vi.fn(),
     rename: vi.fn(),
     unlink: vi.fn(),
+    stat: vi.fn(),
   },
 }));
 
@@ -62,6 +63,7 @@ function mockSessionsFile(data = { sessions: [] }) {
   });
   fs.writeFile.mockResolvedValue(undefined);
   fs.rename.mockResolvedValue(undefined);
+  fs.stat.mockRejectedValue(new Error('ENOENT'));
 }
 
 // ── GET /api/config ───────────────────────────────────────────
@@ -398,6 +400,7 @@ describe('POST /api/sessions', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app).post('/api/sessions').send({});
 
@@ -434,6 +437,7 @@ describe('DELETE /api/sessions/:sessionId', () => {
     fs.readFile.mockResolvedValue(JSON.stringify(sessions));
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app).delete('/api/sessions/delete-me');
     expect(res.status).toBe(200);
@@ -457,6 +461,7 @@ describe('POST /api/session/save', () => {
     fs.readFile.mockResolvedValue(JSON.stringify(sessions));
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const newMessages = [{ role: 'user', content: 'Hello' }];
     const res = await request(app)
@@ -475,6 +480,7 @@ describe('POST /api/session/save', () => {
     fs.readFile.mockResolvedValue(JSON.stringify({ sessions: [] }));
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app)
       .post('/api/session/save')
@@ -560,6 +566,7 @@ describe('POST /api/learner-skills', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
   }
 
   it('returns 403 when the flag is off', async () => {
@@ -630,6 +637,7 @@ describe('POST /api/learner-skills', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app)
       .post('/api/learner-skills')
@@ -673,6 +681,7 @@ describe('DELETE /api/learner-skills/:slug', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app).delete('/api/learner-skills/delete-me');
     expect(res.status).toBe(200);
@@ -692,6 +701,7 @@ describe('DELETE /api/learner-skills/:slug', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app).delete('/api/learner-skills/nonexistent');
     expect(res.status).toBe(200);
@@ -723,6 +733,7 @@ describe('DELETE /api/learner-skills/:slug', () => {
     });
     fs.writeFile.mockResolvedValue(undefined);
     fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
 
     const res = await request(app).delete('/api/learner-skills/delete-me');
     expect(res.status).toBe(500);

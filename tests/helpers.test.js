@@ -116,7 +116,10 @@ describe('readJsonFile', () => {
 // ── writeJsonFile ─────────────────────────────────────────────
 
 describe('writeJsonFile', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    fs.stat.mockRejectedValue(new Error('ENOENT'));
+  });
 
   it('writes pretty-printed JSON to a temp file, then renames it over the target', async () => {
     fs.writeFile.mockResolvedValue(undefined);
@@ -124,11 +127,22 @@ describe('writeJsonFile', () => {
     await writeJsonFile('/dir/out.json', { a: 1 });
 
     expect(fs.writeFile).toHaveBeenCalledTimes(1);
-    const [tempPath, contents] = fs.writeFile.mock.calls[0];
+    const [tempPath, contents, options] = fs.writeFile.mock.calls[0];
     expect(tempPath).toMatch(/^\/dir\/\.out\.json\..+\.tmp$/);
     expect(contents).toBe(JSON.stringify({ a: 1 }, null, 2));
+    expect(options).toEqual({ mode: 0o666 });
 
     expect(fs.rename).toHaveBeenCalledWith(tempPath, '/dir/out.json');
+  });
+
+  it('preserves the existing file mode instead of the umask default', async () => {
+    fs.stat.mockResolvedValue({ mode: 0o100600 });
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockResolvedValue(undefined);
+    await writeJsonFile('/dir/out.json', { a: 1 });
+
+    const [, , options] = fs.writeFile.mock.calls[0];
+    expect(options).toEqual({ mode: 0o600 });
   });
 
   it('leaves the target untouched and propagates the error when the temp write fails', async () => {
