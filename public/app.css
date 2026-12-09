@@ -1107,6 +1107,26 @@ body.is-resizing-sidebar {
   height: 16px;
 }
 
+/* Spins the icon in place to show a .button-icon is mid-request (e.g.
+   drafting a skill from the conversation), without swapping its markup. */
+.button-icon--busy {
+  cursor: default;
+}
+
+.button-icon--busy svg {
+  animation: button-icon-spin 0.8s linear infinite;
+}
+
+@keyframes button-icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-icon--busy svg {
+    animation: none;
+  }
+}
+
 /* ── Message action buttons ─────────────────────────────────── */
 
 /* AI regenerate row (existing behaviour) */
@@ -1426,15 +1446,99 @@ textarea.input.composer__textarea:focus-visible {
   background: var(--Colors-Menu-Option-Hover);
 }
 
+.skill-menu__name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--UI-Spacing-spacing-xxs);
+}
+
 .skill-menu__name {
   font-size: 14px;
   font-weight: 500;
   color: var(--Colors-Text-Body-Default);
 }
 
+.skill-menu__badge {
+  padding: 1px var(--UI-Spacing-spacing-xxs);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .skill-menu__desc {
   font-size: 12px;
   color: var(--Colors-Text-Body-Light);
+}
+
+/* ============================================================
+   LEARNER-AUTHORED SKILLS MODAL
+   ============================================================ */
+.learner-skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--UI-Spacing-spacing-xs);
+}
+
+.learner-skill-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--UI-Spacing-spacing-s);
+  padding: var(--UI-Spacing-spacing-xs) var(--UI-Spacing-spacing-mxs);
+  border: 1px solid var(--Colors-Stroke-Default);
+  border-radius: var(--UI-Radius-radius-s);
+}
+
+.learner-skill-row__info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.learner-skill-row__name {
+  color: var(--Colors-Text-Body-Default);
+}
+
+.learner-skill-row__slug {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.learner-skill-row__desc {
+  color: var(--Colors-Text-Body-Light);
+}
+
+.learner-skill-row__details {
+  width: 100%;
+  color: var(--Colors-Text-Body-Light);
+}
+
+.learner-skill-row__details summary {
+  cursor: pointer;
+}
+
+.learner-skill-row__details p {
+  margin: var(--UI-Spacing-spacing-xxs) 0 0;
+  white-space: pre-wrap;
+  color: var(--Colors-Text-Body-Default);
+}
+
+.learner-skill-row__delete {
+  flex-shrink: 0;
+}
+
+.learner-skills-error {
+  color: var(--Colors-Alert-Error-Default, #d92d20);
+  margin: 0 0 var(--UI-Spacing-spacing-xs);
+}
+
+/* .modal-content centers its children on the cross axis instead of
+   stretching them, so a block child sizes to its own widest descendant.
+   With no skills saved yet, that's just the short "no skills" message,
+   which left the whole modal looking too narrow. Force full width instead. */
+.learner-skills-content {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Attachment previews (96×96 thumbnails above the prompt) */
@@ -1646,6 +1750,12 @@ textarea.input.composer__textarea {
   height: 40px;
   box-sizing: border-box;
   padding: 0 var(--UI-Spacing-spacing-mxs) 0 var(--UI-Spacing-spacing-ms);
+}
+
+.composer__toolbar-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--UI-Spacing-spacing-ms);
 }
 
 .composer__attach-icons {

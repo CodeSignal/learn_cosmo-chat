@@ -81,6 +81,27 @@
     "Remove {name}": "Remove {name}",
     "attachment": "attachment",
     "Attached image: {name}": "Attached image: {name}",
-    "Generated image": "Generated image"
+    "Generated image": "Generated image",
+    "Manage your skills": "Manage your skills",
+    "Save as skill": "Save as skill",
+    "Drafting skill…": "Drafting skill…",
+    "Yours": "Yours",
+    "Your skills": "Your skills",
+    "You haven't saved any skills yet.": "You haven't saved any skills yet.",
+    "Delete skill": "Delete skill",
+    "Create a new skill": "Create a new skill",
+    "Name": "Name",
+    "e.g. Socratic Hints": "e.g. Socratic Hints",
+    "Slash command": "Slash command",
+    "e.g. socratic-hints": "e.g. socratic-hints",
+    "Description": "Description",
+    "When should this fire?": "When should this fire?",
+    "Instructions": "Instructions",
+    "What should Cosmo do when this skill is invoked?": "What should Cosmo do when this skill is invoked?",
+    "Save skill": "Save skill",
+    "Could not save this skill.": "Could not save this skill.",
+    "Could not delete this skill.": "Could not delete this skill.",
+    "Could not load your skills.": "Could not load your skills.",
+    "Could not draft a skill from this conversation.": "Could not draft a skill from this conversation."
   }
 }

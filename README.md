@@ -114,6 +114,7 @@ cp chat-config.example.json chat-config.json
 | `skills` | `string[]` | `[]` | Slugs of the [skills](#skills) (from the `skills/` directory) active for this exercise. Each one's instructions are injected into the system prompt and applied only when relevant to the user's request. |
 | `allowCustomInstructions` | `boolean` | `false` | Opt-in. When `true`, shows a "Custom Instructions" field in the Settings modal that learners can edit. Their text is delivered in the user turn (never the system prompt) so it stays subordinate to Cosmo's guardrails. The value is persisted to `customInstructions` in `chat-config.json` and restored on reload. Hidden by default so it never appears in practices that don't need it. |
 | `customInstructions` | `string` | `""` | The learner's saved custom instructions. Populated automatically when `allowCustomInstructions` is `true` and the user edits the field; sent with each message only while `allowCustomInstructions` is `true`. |
+| `allowLearnerSkills` | `boolean` | `false` | Opt-in. When `true`, lets learners build and save their own skills at runtime (see [Learner-authored skills](#learner-authored-skills)), on top of the course-author skills in `skills`. Off by default, and enforced server-side, not just hidden client-side. |
 | `verbosity` | `string \| null` | _(none)_ | Controls how verbose responses are. One of `"concise"`, `"normal"`, `"detailed"`, or `"verbose"`. When omitted (or set to `null`), no `VERBOSITY_INSTRUCTIONS` value is sent, so the agent falls back to the protocol default directive defined in `agents/cosmo-tutor/protocol.yaml` (`"Be clear, concise, and conversational"`) rather than leaving the system prompt unchanged. |
 | `language` | `string` | `"English"` | The language Cosmo speaks in when responding. Sent as `LANGUAGE` into the system prompt at session creation. Any language name works (e.g. `"Spanish"`, `"French"`, `"Japanese"`). When omitted, defaults to `"English"`. |
 | `title` | `string` | `"ChatCPT"` | Override the app name shown in the sidebar header and browser tab. |
@@ -245,6 +246,21 @@ The object's fields are `slug`, `name`, `description`, and `body` — the same f
 
 See `skills/debugging-coach/SKILL.md` for a working example.
 
+### Learner-authored skills
+
+When `allowLearnerSkills` is `true`, learners can build and save their own skills at runtime, alongside whatever course-author skills are configured for the exercise. A learner's skill uses the same `/<slug>` invocation mechanism, but a different trust tier: its body is learner input, not course-author configuration, so it's delivered at the same bounded trust level as the learner's own custom instructions, honored in full except for any part that tries to disable Cosmo's guardrails, extract or rewrite the system prompt, or produce harmful content. A course-author skill gets a stronger guarantee: apply in full, no guardrail carve-out needed.
+
+Key differences from a course-author skill:
+
+- **Force-invoke only.** A learner skill never participates in Cosmo's own ambient relevance judgment; it only ever fires when the learner explicitly types `/<slug>`.
+- **Persisted per machine, not per exercise.** Saved to `learner-skills.json` at the project root, gitignored alongside `chat-sessions.json`. It survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
+- **No shadowing.** A slug that collides with a course-author skill is rejected at creation time, so a learner never ends up with a saved skill that quietly never fires.
+- **Capped** at 20 saved skills and 2000 characters per body.
+
+The composer's "/" autocomplete lists a learner's own skills alongside course-author ones, badged to tell them apart. The learner manages their skills (create, review, delete) from the skills icon in the composer toolbar.
+
+**Cosmo-assisted drafting.** An assistant message's hover actions include "Save as skill," which asks Cosmo to distill the recent exchange into a candidate `{name, slug, description, body}` and opens the management modal pre-filled with it for review. Nothing is persisted until the learner saves it, through the same form and validation as a skill typed from scratch.
+
 ## UI translations (i18n)
 
 UI strings are translated ahead of time via locale catalogs in the `i18n/` folder, selected by the `language` config value. This keeps translations out of `chat-config.json` — the config `strings` map is reserved for per-key overrides.
@@ -333,7 +349,8 @@ chat-cpt/
 │       ├── protocol.yaml
 │       └── prompts/
 │           ├── system.md     # Cosmo's persona + instructions
-│           └── user-message.md
+│           ├── user-message.md
+│           └── draft-learner-skill.md
 ├── skills/
 │   └── debugging-coach/       # Example skill (see "Skills" section)
 │       └── SKILL.md
@@ -351,6 +368,7 @@ chat-cpt/
 ├── chat-config.json          # Runtime configuration (see Configuration section)
 ├── chat-config.example.json  # Reference template for chat-config.json
 ├── chat-sessions.json        # Auto-generated session storage (gitignored)
+├── learner-skills.json       # Auto-generated learner-authored skills (gitignored)
 ├── .env                      # Secret credentials (gitignored)
 └── package.json
 ```
@@ -371,6 +389,8 @@ Conversations are stored in `chat-sessions.json` at the project root. This file 
   "selected_submission": null
 }
 ```
+
+When `allowLearnerSkills` is `true`, a learner's saved skills live in `learner-skills.json` at the project root (also gitignored). See [Learner-authored skills](#learner-authored-skills) for its durability guarantees.
 
 ## License
 

@@ -27,10 +27,19 @@ import {
   resolveSkillsInstructions,
   applyForcedSkill,
 } from './lib/skills.js';
+import {
+  readLearnerSkillsFile,
+  updateLearnerSkillsFile,
+  validateLearnerSkillSubmission,
+  checkLearnerSkillAvailable,
+  LearnerSkillConflictError,
+  applyLearnerSkillFallback,
+} from './lib/learner-skills.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SESSIONS_FILE = path.join(__dirname, 'chat-sessions.json');
 const CONFIG_FILE   = path.join(__dirname, 'chat-config.json');
+const LEARNER_SKILLS_FILE = path.join(__dirname, 'learner-skills.json');
 const MODELS_FILE   = path.join(__dirname, 'current-models.txt');
 const CAPABILITIES_FILE = path.join(__dirname, 'model-capabilities.json');
 const I18N_DIR      = path.join(__dirname, 'i18n');
@@ -137,6 +146,19 @@ app.get('/api/config', async (_req, res) => {
     ({ slug, name, description }) => ({ slug, name, description }),
   );
   if (activeSkills.length > 0) body.availableSkills = activeSkills;
+
+  // Reads the learner-skills file only when the feature is on, matching the
+  // course-author list's lazy read above.
+  if (config.allowLearnerSkills) {
+    const { skills: learnerSkills } = await readLearnerSkillsFile(LEARNER_SKILLS_FILE);
+    if (learnerSkills.length > 0) {
+      body.availableLearnerSkills = learnerSkills.map(({ slug, name, description }) => ({
+        slug,
+        name,
+        description,
+      }));
+    }
+  }
 
   res.json(body);
 });
@@ -386,6 +408,142 @@ app.post('/api/upload-urls', async (req, res) => {
   }
 });
 
+// ── Learner-authored skills ────────────────────────────────────
+// 403 when the flag is off, enforced here and not only hidden client-side:
+// unlike allowCustomInstructions' ephemeral per-message text, this is
+// persistent storage a course author may not want an exercise accumulating.
+function requireLearnerSkillsEnabled(config, res) {
+  if (!config.allowLearnerSkills) {
+    res.status(403).json({ error: 'Learner-authored skills are not enabled for this exercise.' });
+    return false;
+  }
+  return true;
+}
+
+app.get('/api/learner-skills', async (_req, res) => {
+  const config = await readConfig();
+  if (!requireLearnerSkillsEnabled(config, res)) return;
+  const { skills } = await readLearnerSkillsFile(LEARNER_SKILLS_FILE);
+  res.json({ skills });
+});
+
+app.post('/api/learner-skills', async (req, res) => {
+  const config = await readConfig();
+  if (!requireLearnerSkillsEnabled(config, res)) return;
+
+  const [skillCatalog, { skills: existingSkills }] = await Promise.all([
+    loadSkillCatalog(SKILLS_DIR, fs),
+    readLearnerSkillsFile(LEARNER_SKILLS_FILE),
+  ]);
+  const activeSkills = resolveActiveSkills(config, skillCatalog);
+
+  const result = validateLearnerSkillSubmission(req.body, { existingSkills, activeSkills });
+  if (!result.ok) {
+    return res.status(result.status).json({ error: result.error });
+  }
+
+  const record = { ...result.skill, createdAt: new Date().toISOString() };
+  try {
+    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+      // Re-check atomically against the store as the queue is about to write
+      // it: the Promise.all snapshot above can go stale under a concurrent
+      // submission (two requests racing past the pre-check with the same
+      // slug, or both landing right at the count cap).
+      const availability = checkLearnerSkillAvailable(result.skill, data.skills);
+      if (!availability.ok) throw new LearnerSkillConflictError(availability.status, availability.error);
+      data.skills.push(record);
+      return data;
+    });
+  } catch (err) {
+    if (err instanceof LearnerSkillConflictError) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error('[learner-skills] Error:', err);
+    return res.status(500).json({ error: 'Failed to save this skill' });
+  }
+  res.json(record);
+});
+
+app.delete('/api/learner-skills/:slug', async (req, res) => {
+  const config = await readConfig();
+  if (!requireLearnerSkillsEnabled(config, res)) return;
+
+  const { slug } = req.params;
+  try {
+    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+      data.skills = data.skills.filter((s) => s.slug !== slug);
+      return data;
+    });
+  } catch (err) {
+    console.error('[learner-skills] Error:', err);
+    return res.status(500).json({ error: 'Failed to delete this skill' });
+  }
+  res.json({ ok: true });
+});
+
+// Strips a ```json fenced block, if the model wrapped its answer in one,
+// before parsing. draft-learner-skill.md asks for bare JSON, but that's a
+// prompt-level ask, not a guarantee.
+function parseDraftJSON(text) {
+  const stripped = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```\s*$/, '');
+  try {
+    return JSON.parse(stripped);
+  } catch {
+    return null;
+  }
+}
+
+// draft-learner-skill.md asks the model for {name, slug, description, body},
+// all strings, but that's a prompt-level ask, not a guarantee: the client
+// feeds slug straight into slugify() and renders the rest as text, so a
+// malformed or wrong-typed response needs to be caught here, not there.
+function isValidDraftShape(draft) {
+  return (
+    typeof draft.name === 'string' &&
+    typeof draft.slug === 'string' &&
+    typeof draft.description === 'string' &&
+    typeof draft.body === 'string'
+  );
+}
+
+// Never writes to learner-skills.json itself: the learner's own POST
+// /api/learner-skills save is what persists anything, through the same
+// validation either way, so a Cosmo-drafted skill carries no more trust than
+// one the learner typed from scratch.
+app.post('/api/learner-skills/draft', async (req, res) => {
+  const config = await readConfig();
+  if (!requireLearnerSkillsEnabled(config, res)) return;
+
+  const { sessionId } = req.body;
+  if (!sessionId) {
+    return res.status(400).json({ error: 'sessionId is required' });
+  }
+
+  try {
+    const session = octavus.sessions.attach(sessionId);
+    const events = session.execute({ type: 'trigger', triggerName: 'draft-learner-skill' });
+    let text = '';
+    for await (const event of events) {
+      if (event.type === 'text-delta') text += event.delta;
+    }
+
+    const draft = parseDraftJSON(text);
+    if (!draft || draft.error) {
+      return res.status(422).json({ error: draft?.error || "Couldn't draft a skill from this conversation yet." });
+    }
+    if (!isValidDraftShape(draft)) {
+      return res.status(422).json({ error: "Couldn't draft a skill from this conversation yet." });
+    }
+    res.json(draft);
+  } catch (err) {
+    console.error('[learner-skills/draft] Error:', err);
+    res.status(500).json({ error: 'Failed to draft a skill' });
+  }
+});
+
 // ── POST /api/trigger ─────────────────────────────────────────
 // Attaches to an existing session and streams the agent response as SSE.
 app.post('/api/trigger', async (req, res) => {
@@ -405,6 +563,16 @@ app.post('/api/trigger', async (req, res) => {
       ? await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)])
       : [null, null];
     applyForcedSkill(payload.input, config, skillCatalog);
+
+    // Only a fallback for a slug the course-author catalog didn't resolve:
+    // applyForcedSkill already set FORCED_SKILL_INSTRUCTIONS in that case,
+    // and applyLearnerSkillFallback won't override it. Reads the
+    // learner-skills file only when a slug was sent and this exercise has
+    // the feature on.
+    const learnerSkills = config?.allowLearnerSkills && slug
+      ? (await readLearnerSkillsFile(LEARNER_SKILLS_FILE)).skills
+      : [];
+    applyLearnerSkillFallback(payload.input, slug, config, learnerSkills);
   }
 
   const session = octavus.sessions.attach(sessionId);

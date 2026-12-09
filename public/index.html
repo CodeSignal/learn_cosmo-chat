@@ -115,15 +115,25 @@
 
           <!-- A13: role="group" (not toolbar) — buttons stay ordinary Tab stops; no roving tabindex. -->
           <div class="composer__toolbar composer_toolarea" role="group" aria-label="Composer actions">
-            <div class="composer__attach-icons" id="attachIcons" style="display:none">
-              <button type="button" class="composer__icon-btn" id="uploadImageBtn" aria-label="Attach an image" title="Attach an image">
-                <svg class="composer__toolbar-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
-                  <use href="/Images/AttachmentImage.svg#attachment-image" xlink:href="/Images/AttachmentImage.svg#attachment-image"/>
-                </svg>
-              </button>
-              <button type="button" class="composer__icon-btn" id="uploadFileBtn" aria-label="Attach a file" title="Attach a file">
-                <svg class="composer__toolbar-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
-                  <use href="/Images/AttachmentFile.svg#attachment-file" xlink:href="/Images/AttachmentFile.svg#attachment-file"/>
+            <div class="composer__toolbar-icons">
+              <div class="composer__attach-icons" id="attachIcons" style="display:none">
+                <button type="button" class="composer__icon-btn" id="uploadImageBtn" aria-label="Attach an image" title="Attach an image">
+                  <svg class="composer__toolbar-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+                    <use href="/Images/AttachmentImage.svg#attachment-image" xlink:href="/Images/AttachmentImage.svg#attachment-image"/>
+                  </svg>
+                </button>
+                <button type="button" class="composer__icon-btn" id="uploadFileBtn" aria-label="Attach a file" title="Attach a file">
+                  <svg class="composer__toolbar-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+                    <use href="/Images/AttachmentFile.svg#attachment-file" xlink:href="/Images/AttachmentFile.svg#attachment-file"/>
+                  </svg>
+                </button>
+              </div>
+              <!-- Its own visibility toggle (allowLearnerSkills), independent of
+                   #attachIcons' (hideFileUpload) — a sibling, not nested inside
+                   it, so hiding file upload can never hide skill management. -->
+              <button type="button" class="composer__icon-btn" id="learnerSkillsBtn" aria-label="Manage your skills" title="Manage your skills" style="display:none">
+                <svg class="composer__toolbar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                 </svg>
               </button>
             </div>

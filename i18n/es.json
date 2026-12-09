@@ -81,6 +81,27 @@
     "Remove {name}": "Quitar {name}",
     "attachment": "adjunto",
     "Attached image: {name}": "Imagen adjunta: {name}",
-    "Generated image": "Imagen generada"
+    "Generated image": "Imagen generada",
+    "Manage your skills": "Gestionar tus habilidades",
+    "Save as skill": "Guardar como habilidad",
+    "Drafting skill…": "Redactando habilidad…",
+    "Yours": "Tuya",
+    "Your skills": "Tus habilidades",
+    "You haven't saved any skills yet.": "Aún no has guardado ninguna habilidad.",
+    "Delete skill": "Eliminar habilidad",
+    "Create a new skill": "Crear una nueva habilidad",
+    "Name": "Nombre",
+    "e.g. Socratic Hints": "p. ej. Pistas socráticas",
+    "Slash command": "Comando de barra",
+    "e.g. socratic-hints": "p. ej. pistas-socraticas",
+    "Description": "Descripción",
+    "When should this fire?": "¿Cuándo debería activarse?",
+    "Instructions": "Instrucciones",
+    "What should Cosmo do when this skill is invoked?": "¿Qué debe hacer Cosmo cuando se invoque esta habilidad?",
+    "Save skill": "Guardar habilidad",
+    "Could not save this skill.": "No se pudo guardar esta habilidad.",
+    "Could not delete this skill.": "No se pudo eliminar esta habilidad.",
+    "Could not load your skills.": "No se pudieron cargar tus habilidades.",
+    "Could not draft a skill from this conversation.": "No se pudo redactar una habilidad a partir de esta conversación."
   }
 }
