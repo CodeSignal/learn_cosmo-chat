@@ -16,6 +16,7 @@
  *   --latest          Only print the most recent conversation.
  *   --output          Write report to a file instead of stdout.
  *   --print-settings  Print the current chat-config.json settings in the heading.
+ *   --print-skills    Print the learner's saved skills (chat-sessions.json's `skills`) in the heading.
  */
 
 import { readFileSync, writeFileSync } from 'fs';
@@ -41,6 +42,7 @@ Options:
   --latest         Only include the most recent conversation
   --output <file>  Write report to a file instead of stdout
   --print-settings Print the current chat-config.json settings in the heading
+  --print-skills   Print the learner's saved skills in the heading
   -h, --help       Show this help message`);
   process.exit(0);
 }
@@ -50,6 +52,7 @@ const VALID_MODES = ['full', 'user-only', 'report'];
 let mode = 'full';
 const latestOnly = args.includes('--latest');
 const printSettings = args.includes('--print-settings');
+const printSkills = args.includes('--print-skills');
 const outputIdx = args.indexOf('--output');
 const outputFile = (outputIdx !== -1 && args[outputIdx + 1]) ? args[outputIdx + 1] : null;
 
@@ -75,7 +78,34 @@ const sessions = (data.sessions ?? [])
   .filter((s) => s.messages && s.messages.length > 0)
   .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
 
+// Returns the heading lines for the learner's saved skills (chat-sessions.json's
+// `skills` array), or an empty array when --print-skills was not passed.
+// Defined before the no-conversations check below so skills still print
+// after every conversation has been deleted.
+function skillsHeadingLines() {
+  if (!printSkills) return [];
+  const skills = Array.isArray(data.skills) ? data.skills : [];
+  if (skills.length === 0) {
+    return ['# Learner Skills', '', '_No learner-authored skills saved._', '', '---', ''];
+  }
+  const lines = ['# Learner Skills', ''];
+  skills.forEach((skill) => {
+    const body = skill.body || '';
+    // Fence must be longer than any backtick run already in the body, or it
+    // would close early instead of containing it.
+    const longestRun = Math.max(2, ...(body.match(/`+/g) || ['']).map((run) => run.length));
+    const fence = '`'.repeat(longestRun + 1);
+    lines.push(`## ${skill.name || skill.slug}`);
+    if (skill.description) lines.push(`*${skill.description}*`, '');
+    lines.push(fence, body, fence, '');
+  });
+  lines.push('---', '');
+  return lines;
+}
+
 if (sessions.length === 0) {
+  const skillsHeading = skillsHeadingLines();
+  if (skillsHeading.length > 0) console.log(skillsHeading.join('\n'));
   console.log('No conversations found.');
   process.exit(0);
 }
@@ -145,7 +175,7 @@ function cleanAssistantContent(content) {
 function generateReport(reportSessions, outFile) {
   const lines = [];
 
-  lines.push(...settingsHeadingLines());
+  lines.push(...settingsHeadingLines(), ...skillsHeadingLines());
 
   lines.push('# Chat History Report');
   lines.push('');
@@ -210,9 +240,9 @@ if (mode === 'report') {
 }
 
 // ── Render ────────────────────────────────────────────────────
-const settingsHeading = settingsHeadingLines();
-if (settingsHeading.length > 0) {
-  console.log(settingsHeading.join('\n'));
+const heading = [...settingsHeadingLines(), ...skillsHeadingLines()];
+if (heading.length > 0) {
+  console.log(heading.join('\n'));
 }
 
 toRender.forEach((session, idx) => {

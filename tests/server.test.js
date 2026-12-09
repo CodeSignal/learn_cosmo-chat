@@ -167,8 +167,9 @@ describe('GET /api/config', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) {
+      if (path.includes('chat-sessions')) {
         return Promise.resolve(JSON.stringify({
+          sessions: [],
           skills: [{ slug: 'my-skill', name: 'My Skill', description: 'Mine', body: 'Secret body.' }],
         }));
       }
@@ -187,8 +188,8 @@ describe('GET /api/config', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve('{}');
-      if (path.includes('learner-skills')) {
-        return Promise.resolve(JSON.stringify({ skills: [{ slug: 'my-skill', name: 'My Skill', body: 'B' }] }));
+      if (path.includes('chat-sessions')) {
+        return Promise.resolve(JSON.stringify({ sessions: [], skills: [{ slug: 'my-skill', name: 'My Skill', body: 'B' }] }));
       }
       return Promise.reject(new Error('ENOENT'));
     });
@@ -544,8 +545,8 @@ describe('GET /api/learner-skills', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) {
-        return Promise.resolve(JSON.stringify({ skills: [{ slug: 'a', name: 'A', body: 'B' }] }));
+      if (path.includes('chat-sessions')) {
+        return Promise.resolve(JSON.stringify({ sessions: [], skills: [{ slug: 'a', name: 'A', body: 'B' }] }));
       }
       return Promise.reject(new Error('ENOENT'));
     });
@@ -565,7 +566,7 @@ describe('POST /api/learner-skills', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify(config));
-      if (path.includes('learner-skills')) return Promise.resolve(JSON.stringify({ skills: learnerSkills }));
+      if (path.includes('chat-sessions')) return Promise.resolve(JSON.stringify({ sessions: [], skills: learnerSkills }));
       return Promise.reject(new Error('ENOENT'));
     });
     fs.writeFile.mockResolvedValue(undefined);
@@ -602,7 +603,7 @@ describe('POST /api/learner-skills', () => {
       if (path.includes('chat-config')) {
         return Promise.resolve(JSON.stringify({ allowLearnerSkills: true, skills: ['debugging-coach'] }));
       }
-      if (path.includes('learner-skills')) return Promise.resolve(JSON.stringify({ skills: [] }));
+      if (path.includes('chat-sessions')) return Promise.resolve(JSON.stringify({ sessions: [], skills: [] }));
       if (path.endsWith('debugging-coach/SKILL.md') || path.endsWith('debugging-coach\\SKILL.md')) {
         return Promise.resolve('---\nname: Debugging Coach\ndescription: When stuck.\n---\nAsk guiding questions.');
       }
@@ -624,18 +625,18 @@ describe('POST /api/learner-skills', () => {
   });
 
   it('re-checks the slug atomically at write time, rejecting a collision the pre-check snapshot missed', async () => {
-    // Simulates a race: the pre-check's read (the 1st learner-skills read)
+    // Simulates a race: the pre-check's read (the 1st chat-sessions read)
     // sees an empty store, but by the time the write queue re-reads it (the
     // 2nd), a concurrent request has already written the same slug.
     fs.readdir = vi.fn().mockResolvedValue([]);
-    let learnerSkillsReads = 0;
+    let chatSessionsReads = 0;
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) {
-        learnerSkillsReads += 1;
-        const skills = learnerSkillsReads === 1 ? [] : [{ slug: 'my-skill', name: 'Other', body: 'B' }];
-        return Promise.resolve(JSON.stringify({ skills }));
+      if (path.includes('chat-sessions')) {
+        chatSessionsReads += 1;
+        const skills = chatSessionsReads === 1 ? [] : [{ slug: 'my-skill', name: 'Other', body: 'B' }];
+        return Promise.resolve(JSON.stringify({ sessions: [], skills }));
       }
       return Promise.reject(new Error('ENOENT'));
     });
@@ -676,8 +677,9 @@ describe('DELETE /api/learner-skills/:slug', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) {
+      if (path.includes('chat-sessions')) {
         return Promise.resolve(JSON.stringify({
+          sessions: [],
           skills: [{ slug: 'keep', name: 'Keep', body: 'B' }, { slug: 'delete-me', name: 'Delete', body: 'B' }],
         }));
       }
@@ -700,7 +702,7 @@ describe('DELETE /api/learner-skills/:slug', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) return Promise.resolve(JSON.stringify({ skills: [] }));
+      if (path.includes('chat-sessions')) return Promise.resolve(JSON.stringify({ sessions: [], skills: [] }));
       return Promise.reject(new Error('ENOENT'));
     });
     fs.writeFile.mockResolvedValue(undefined);
@@ -716,7 +718,7 @@ describe('DELETE /api/learner-skills/:slug', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) return Promise.resolve(JSON.stringify({ skills: [] }));
+      if (path.includes('chat-sessions')) return Promise.resolve(JSON.stringify({ sessions: [], skills: [] }));
       return Promise.reject(new Error('ENOENT'));
     });
     fs.stat.mockRejectedValue(enoentError());
@@ -731,11 +733,12 @@ describe('DELETE /api/learner-skills/:slug', () => {
   it('aborts the write instead of overwriting the store when it cannot be read', async () => {
     // An unreadable store (corrupt JSON, EACCES, ...) must never look like an
     // empty one to the write path: writing that back would wipe out every
-    // skill already on disk instead of just rejecting this one request.
+    // session and skill already on disk instead of just rejecting this one
+    // request.
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) return Promise.resolve('not valid json');
+      if (path.includes('chat-sessions')) return Promise.resolve('not valid json');
       return Promise.reject(new Error('ENOENT'));
     });
     fs.writeFile.mockResolvedValue(undefined);
@@ -848,8 +851,9 @@ describe('POST /api/trigger', () => {
     fs.readFile.mockImplementation((p) => {
       const path = String(p);
       if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
-      if (path.includes('learner-skills')) {
+      if (path.includes('chat-sessions')) {
         return Promise.resolve(JSON.stringify({
+          sessions: [],
           skills: [{ slug: 'my-skill', name: 'My Skill', description: '', body: 'Reply in haiku.' }],
         }));
       }
