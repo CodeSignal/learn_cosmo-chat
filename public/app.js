@@ -1927,10 +1927,10 @@ document.addEventListener('click', (e) => {
 });
 
 // ── Learner-authored skills ────────────────────────────────────
-// Gated by chatConfig.allowLearnerSkills (the server enforces the same gate
-// on every endpoint — see server.js). The client only ever holds slug/name/
-// description metadata for autocomplete (availableSkills() above); the full
-// records, bodies included, are fetched only when the management modal opens.
+// Gated by chatConfig.allowLearnerSkills; server.js enforces the same gate
+// on every endpoint. The client only ever holds slug/name/description
+// metadata for autocomplete (availableSkills() above). Full records, bodies
+// included, are fetched only when the management modal opens.
 function slugify(text) {
   return text
     .trim()
@@ -2036,11 +2036,17 @@ async function openLearnerSkillsModal(draft) {
     bodyEl.value = draft.body || '';
   }
 
-  async function refreshList() {
-    const skills = await fetchLearnerSkills();
-    syncLearnerSkillsMetadata(skills);
+  let currentSkills = [];
+
+  function applySkillsUpdate(skills) {
+    currentSkills = skills;
+    syncLearnerSkillsMetadata(currentSkills);
     const el = content.querySelector('#learnerSkillsList');
-    if (el) renderLearnerSkillsList(el, skills);
+    if (el) renderLearnerSkillsList(el, currentSkills);
+  }
+
+  async function refreshList() {
+    applySkillsUpdate(await fetchLearnerSkills());
   }
 
   content.querySelector('#learnerSkillsList').addEventListener('click', async (e) => {
@@ -2048,8 +2054,21 @@ async function openLearnerSkillsModal(draft) {
     if (!btn) return;
     const slug = btn.closest('.learner-skill-row')?.dataset.slug;
     if (!slug) return;
-    await fetch(`/api/learner-skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
-    await refreshList();
+    errorEl.hidden = true;
+    try {
+      const res = await fetch(`/api/learner-skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        errorEl.textContent = data.error || t('Could not delete this skill.');
+        errorEl.hidden = false;
+        return;
+      }
+    } catch {
+      errorEl.textContent = t('Could not delete this skill.');
+      errorEl.hidden = false;
+      return;
+    }
+    applySkillsUpdate(currentSkills.filter((s) => s.slug !== slug));
   });
 
   // Footer button (not the scrollable content) so it's always reachable,
@@ -2080,7 +2099,7 @@ async function openLearnerSkillsModal(draft) {
       descEl.value = '';
       bodyEl.value = '';
       slugTouched = false;
-      await refreshList();
+      applySkillsUpdate([...currentSkills, data]);
     } finally {
       saveBtn.disabled = false;
     }
@@ -2109,7 +2128,7 @@ if (learnerSkillsBtn) learnerSkillsBtn.addEventListener('click', () => openLearn
  * Asks Cosmo to draft a reusable skill from the active session's recent
  * conversation, then opens the management modal pre-filled with the draft
  * for the learner to review, edit, and explicitly save. Never persists
- * anything itself — the learner's own "Save skill" click in the modal is
+ * anything itself: the learner's own "Save skill" click in the modal is
  * what writes to their store, through the same validation as any other
  * submission.
  * @param {HTMLButtonElement} btn

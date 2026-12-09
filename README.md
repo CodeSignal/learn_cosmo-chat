@@ -248,18 +248,18 @@ See `skills/debugging-coach/SKILL.md` for a working example.
 
 ### Learner-authored skills
 
-When `allowLearnerSkills` is `true`, learners can build and save their own skills at runtime, on top of whatever course-author skills are configured for the exercise. A learner's skill shares the same `/<slug>` invocation mechanism, but not the same trust tier: its body is learner input, not course-author configuration, so it's delivered at the same bounded trust level as the learner's own custom instructions (honored in full except for the part, if any, that tries to disable Cosmo's guardrails, extract or rewrite the system prompt, or produce harmful content) — never the "apply in full, no guardrail carve-out needed" framing a course-author skill gets.
+When `allowLearnerSkills` is `true`, learners can build and save their own skills at runtime, alongside whatever course-author skills are configured for the exercise. A learner's skill uses the same `/<slug>` invocation mechanism, but a different trust tier: its body is learner input, not course-author configuration, so it's delivered at the same bounded trust level as the learner's own custom instructions, honored in full except for any part that tries to disable Cosmo's guardrails, extract or rewrite the system prompt, or produce harmful content. A course-author skill gets a stronger guarantee: apply in full, no guardrail carve-out needed.
 
 Key differences from a course-author skill:
 
 - **Force-invoke only.** A learner skill never participates in Cosmo's own ambient relevance judgment; it only ever fires when the learner explicitly types `/<slug>`.
-- **Persisted per machine, not per exercise.** Saved to `learner-skills.json` at the project root (gitignored, alongside `chat-sessions.json`) — it survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
-- **A name collision with a course-author skill is rejected outright** at creation time, not silently shadowed, so a learner never ends up with a saved skill that quietly never fires.
+- **Persisted per machine, not per exercise.** Saved to `learner-skills.json` at the project root, gitignored alongside `chat-sessions.json`. It survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
+- **No shadowing.** A slug that collides with a course-author skill is rejected at creation time, so a learner never ends up with a saved skill that quietly never fires.
 - **Capped** at 20 saved skills and 2000 characters per body.
 
 The composer's "/" autocomplete lists a learner's own skills alongside course-author ones, badged to tell them apart. The learner manages their skills (create, review, delete) from the skills icon in the composer toolbar.
 
-**Cosmo-assisted drafting.** An assistant message's hover actions include "Save as skill," which asks Cosmo to distill the recent exchange into a candidate `{name, slug, description, body}` and opens the management modal pre-filled with it for review. Nothing is persisted at that point — the draft is only a starting point; saving it goes through the exact same form, and the exact same validation, as a skill the learner typed from scratch.
+**Cosmo-assisted drafting.** An assistant message's hover actions include "Save as skill," which asks Cosmo to distill the recent exchange into a candidate `{name, slug, description, body}` and opens the management modal pre-filled with it for review. Nothing is persisted until the learner saves it, through the same form and validation as a skill typed from scratch.
 
 ## UI translations (i18n)
 
@@ -390,7 +390,7 @@ Conversations are stored in `chat-sessions.json` at the project root. This file 
 }
 ```
 
-When `allowLearnerSkills` is `true`, a learner's saved skills live in `learner-skills.json` at the project root — also gitignored, with the same durability as the file above: it survives a reload or "New chat," but not past the container's lifetime. See [Learner-authored skills](#learner-authored-skills).
+When `allowLearnerSkills` is `true`, a learner's saved skills live in `learner-skills.json` at the project root (also gitignored). See [Learner-authored skills](#learner-authored-skills) for its durability guarantees.
 
 ## License
 

@@ -31,6 +31,8 @@ import {
   readLearnerSkillsFile,
   updateLearnerSkillsFile,
   validateLearnerSkillSubmission,
+  checkLearnerSkillAvailable,
+  LearnerSkillConflictError,
   applyLearnerSkillFallback,
 } from './lib/learner-skills.js';
 
@@ -145,8 +147,8 @@ app.get('/api/config', async (_req, res) => {
   );
   if (activeSkills.length > 0) body.availableSkills = activeSkills;
 
-  // Only read the learner-skills file when the feature is on, same
-  // don't-pay-for-it-unless-needed discipline as the course-author list above.
+  // Reads the learner-skills file only when the feature is on, matching the
+  // course-author list's lazy read above.
   if (config.allowLearnerSkills) {
     const { skills: learnerSkills } = await readLearnerSkillsFile(LEARNER_SKILLS_FILE);
     if (learnerSkills.length > 0) {
@@ -441,10 +443,23 @@ app.post('/api/learner-skills', async (req, res) => {
   }
 
   const record = { ...result.skill, createdAt: new Date().toISOString() };
-  await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
-    data.skills.push(record);
-    return data;
-  });
+  try {
+    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+      // Re-check atomically against the store as the queue is about to write
+      // it: the Promise.all snapshot above can go stale under a concurrent
+      // submission (two requests racing past the pre-check with the same
+      // slug, or both landing right at the count cap).
+      const availability = checkLearnerSkillAvailable(result.skill, data.skills);
+      if (!availability.ok) throw new LearnerSkillConflictError(availability.status, availability.error);
+      data.skills.push(record);
+      return data;
+    });
+  } catch (err) {
+    if (err instanceof LearnerSkillConflictError) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    throw err;
+  }
   res.json(record);
 });
 
@@ -461,8 +476,8 @@ app.delete('/api/learner-skills/:slug', async (req, res) => {
 });
 
 // Strips a ```json fenced block, if the model wrapped its answer in one,
-// before parsing — draft-learner-skill.md asks for bare JSON, but that's a
-// prompt-level ask, not a strict-JSON-mode guarantee.
+// before parsing. draft-learner-skill.md asks for bare JSON, but that's a
+// prompt-level ask, not a guarantee.
 function parseDraftJSON(text) {
   const stripped = text
     .trim()
@@ -475,12 +490,10 @@ function parseDraftJSON(text) {
   }
 }
 
-// Runs the hidden draft-learner-skill trigger against the session's existing
-// conversation and returns Cosmo's suggested {name, slug, description, body}.
-// Never writes to learner-skills.json itself — the learner's own explicit
-// POST /api/learner-skills save is still what persists anything, same
-// validation either way, so a Cosmo-authored first draft carries no more
-// trust than one the learner typed themselves.
+// Never writes to learner-skills.json itself: the learner's own POST
+// /api/learner-skills save is what persists anything, through the same
+// validation either way, so a Cosmo-drafted skill carries no more trust than
+// one the learner typed from scratch.
 app.post('/api/learner-skills/draft', async (req, res) => {
   const config = await readConfig();
   if (!requireLearnerSkillsEnabled(config, res)) return;
@@ -529,11 +542,11 @@ app.post('/api/trigger', async (req, res) => {
       : [null, null];
     applyForcedSkill(payload.input, config, skillCatalog);
 
-    // Only a fallback for a slug the course-author catalog didn't resolve —
-    // applyForcedSkill already set FORCED_SKILL_INSTRUCTIONS in that case, and
-    // applyLearnerSkillFallback won't override it. Same "don't pay for it
-    // unless needed" discipline: only read the learner-skills file when a
-    // slug was sent and this exercise has the feature on.
+    // Only a fallback for a slug the course-author catalog didn't resolve:
+    // applyForcedSkill already set FORCED_SKILL_INSTRUCTIONS in that case,
+    // and applyLearnerSkillFallback won't override it. Reads the
+    // learner-skills file only when a slug was sent and this exercise has
+    // the feature on.
     const learnerSkills = config?.allowLearnerSkills && slug
       ? (await readLearnerSkillsFile(LEARNER_SKILLS_FILE)).skills
       : [];

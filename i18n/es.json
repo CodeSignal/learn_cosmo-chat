@@ -99,6 +99,7 @@
     "Instructions": "Instrucciones",
     "What should Cosmo do when this skill is invoked?": "¿Qué debe hacer Cosmo cuando se invoque esta habilidad?",
     "Save skill": "Guardar habilidad",
-    "Could not save this skill.": "No se pudo guardar esta habilidad."
+    "Could not save this skill.": "No se pudo guardar esta habilidad.",
+    "Could not delete this skill.": "No se pudo eliminar esta habilidad."
   }
 }

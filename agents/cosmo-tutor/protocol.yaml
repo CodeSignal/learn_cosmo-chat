@@ -102,13 +102,11 @@ handlers:
       prompt: draft-learner-skill
       display: hidden
 
-    # No display: hidden here (unlike "Respond" in user-message, which needs
-    # none either): this trigger only ever runs through the dedicated
-    # /api/learner-skills/draft endpoint, never through the client's chat SDK,
-    # so nothing it produces ever reaches a chat bubble regardless of display
-    # mode — but a hidden block's text never streams as text-delta events
-    # either, which is exactly what that endpoint collects to parse the
-    # draft JSON.
+    # "Draft" has no display: hidden, even though its output never reaches a
+    # chat bubble (this trigger only runs through the dedicated
+    # /api/learner-skills/draft endpoint, not the client's chat SDK). A
+    # hidden block's text doesn't stream as text-delta events, and that
+    # endpoint parses the draft JSON from exactly those events.
     Draft:
       block: next-message
 

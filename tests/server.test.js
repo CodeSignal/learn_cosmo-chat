@@ -603,6 +603,32 @@ describe('POST /api/learner-skills', () => {
       .send({ slug: 'bad slug', name: 'N', body: 'B' });
     expect(res.status).toBe(400);
   });
+
+  it('re-checks the slug atomically at write time, rejecting a collision the pre-check snapshot missed', async () => {
+    // Simulates a race: the pre-check's read (the 1st learner-skills read)
+    // sees an empty store, but by the time the write queue re-reads it (the
+    // 2nd), a concurrent request has already written the same slug.
+    fs.readdir = vi.fn().mockResolvedValue([]);
+    let learnerSkillsReads = 0;
+    fs.readFile.mockImplementation((p) => {
+      const path = String(p);
+      if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
+      if (path.includes('learner-skills')) {
+        learnerSkillsReads += 1;
+        const skills = learnerSkillsReads === 1 ? [] : [{ slug: 'my-skill', name: 'Other', body: 'B' }];
+        return Promise.resolve(JSON.stringify({ skills }));
+      }
+      return Promise.reject(new Error('ENOENT'));
+    });
+    fs.writeFile.mockResolvedValue(undefined);
+
+    const res = await request(app)
+      .post('/api/learner-skills')
+      .send({ slug: 'my-skill', name: 'Mine', body: 'B' });
+
+    expect(res.status).toBe(409);
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
 });
 
 // ── DELETE /api/learner-skills/:slug ──────────────────────────

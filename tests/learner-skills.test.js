@@ -3,9 +3,32 @@ import {
   MAX_LEARNER_SKILLS,
   MAX_LEARNER_SKILL_BODY_LENGTH,
   validateLearnerSkillSubmission,
+  checkLearnerSkillAvailable,
   resolveLearnerSkillInstructions,
   applyLearnerSkillFallback,
 } from '../lib/learner-skills.js';
+
+// ── checkLearnerSkillAvailable ──────────────────────────────────
+// The write path (server.js) re-runs this atomically inside the
+// learner-skills file's queue, so it has its own contract independent of
+// validateLearnerSkillSubmission's optimistic pre-check.
+
+describe('checkLearnerSkillAvailable', () => {
+  it('rejects a slug already in the store', () => {
+    const result = checkLearnerSkillAvailable({ slug: 'my-skill' }, [{ slug: 'my-skill' }]);
+    expect(result).toEqual({ ok: false, status: 409, error: expect.stringContaining('already have a skill') });
+  });
+
+  it('rejects once the store is at the count cap', () => {
+    const existingSkills = Array.from({ length: MAX_LEARNER_SKILLS }, (_, i) => ({ slug: `skill-${i}` }));
+    const result = checkLearnerSkillAvailable({ slug: 'one-more' }, existingSkills);
+    expect(result).toEqual({ ok: false, status: 400, error: expect.stringContaining(`${MAX_LEARNER_SKILLS}`) });
+  });
+
+  it('allows a new, non-colliding slug under the cap', () => {
+    expect(checkLearnerSkillAvailable({ slug: 'new-skill' }, [{ slug: 'other' }])).toEqual({ ok: true });
+  });
+});
 
 // ── validateLearnerSkillSubmission ─────────────────────────────
 
