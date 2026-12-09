@@ -51,6 +51,13 @@ triggers:
         type: string
         optional: true
         description: Instructions for a skill the user explicitly invoked for this message via a "/slug" slash command, resolved server-side from skills/<slug>/SKILL.md. Delivered in the user turn because it applies to one message, not the whole session.
+      LEARNER_SKILL_INSTRUCTIONS:
+        type: string
+        optional: true
+        description: Instructions for a skill the learner authored and saved themselves, explicitly invoked for this message via a "/slug" slash command. Delivered in the user turn, at the same bounded trust tier as CUSTOM_INSTRUCTIONS, since it's learner-authored content, not course-author configuration.
+
+  draft-learner-skill:
+    input: {}
 
 
 skills:
@@ -80,11 +87,28 @@ handlers:
       block: add-message
       role: user
       prompt: user-message
-      input: [USER_MESSAGE, CUSTOM_INSTRUCTIONS, FILES, FORCED_SKILL_INSTRUCTIONS]
+      input: [USER_MESSAGE, CUSTOM_INSTRUCTIONS, FILES, FORCED_SKILL_INSTRUCTIONS, LEARNER_SKILL_INSTRUCTIONS]
       files: [FILES]
       uiContent: USER_MESSAGE
       display: hidden
 
     Respond:
+      block: next-message
+
+  draft-learner-skill:
+    Add draft request:
+      block: add-message
+      role: user
+      prompt: draft-learner-skill
+      display: hidden
+
+    # No display: hidden here (unlike "Respond" in user-message, which needs
+    # none either): this trigger only ever runs through the dedicated
+    # /api/learner-skills/draft endpoint, never through the client's chat SDK,
+    # so nothing it produces ever reaches a chat bubble regardless of display
+    # mode — but a hidden block's text never streams as text-delta events
+    # either, which is exactly what that endpoint collects to parse the
+    # draft JSON.
+    Draft:
       block: next-message
 

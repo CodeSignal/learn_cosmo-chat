@@ -210,6 +210,7 @@ const historyHeading      = document.getElementById('historyHeading');
 const sidebarSpacer       = document.getElementById('sidebarSpacer');
 const conversationHeading = document.getElementById('conversationHeading');
 const skillMenuEl         = document.getElementById('skillMenu');
+const learnerSkillsBtn    = document.getElementById('learnerSkillsBtn');
 
 /** True when the viewport is near the bottom of the chat log (follow new tokens without snapping when scrolled up). */
 function isChatNearBottom(thPx = 120) {
@@ -568,9 +569,11 @@ function applyChatConfigUI() {
   applyAccessibleName(document.querySelector('.composer__toolbar'), 'Composer actions');
   applyAccessibleName(uploadImageBtn, 'Attach an image');
   applyAccessibleName(uploadFileBtn, 'Attach a file');
+  applyAccessibleName(learnerSkillsBtn, 'Manage your skills');
 
   const attachIcons = document.getElementById('attachIcons');
   if (attachIcons) attachIcons.style.display = chatConfig.hideFileUpload ? 'none' : '';
+  if (learnerSkillsBtn) learnerSkillsBtn.style.display = chatConfig.allowLearnerSkills ? '' : 'none';
 
   if (chatConfig.hideHistory) {
     if (sidebarSpacer)   sidebarSpacer.style.display   = '';
@@ -1500,6 +1503,17 @@ function createMessageRow(msg, userAssistantIdx, { isIdle, isLastAssistant, prev
         actions.appendChild(copyBtn);
       }
 
+      if (chatConfig.allowLearnerSkills && model.text.trim()) {
+        const saveSkillBtn = document.createElement('button');
+        saveSkillBtn.type = 'button';
+        saveSkillBtn.className = 'button-icon message__hover-btn';
+        saveSkillBtn.setAttribute('aria-label', t('Save as skill'));
+        saveSkillBtn.title = t('Save as skill');
+        saveSkillBtn.innerHTML = SAVE_SKILL_ICON_SVG;
+        saveSkillBtn.addEventListener('click', () => draftLearnerSkillFromConversation(saveSkillBtn));
+        actions.appendChild(saveSkillBtn);
+      }
+
       const trailing = row.querySelector('.message__ai-trailing');
       if (trailing) {
         trailing.appendChild(actions);
@@ -1807,8 +1821,16 @@ function clearAttachment() {
 let skillMenuMatches = [];
 let skillMenuIndex = 0;
 
+// Course-author skills (from chat-config.json's `skills` list) and the
+// learner's own saved skills share one slash-command namespace, tagged by
+// `source` so the menu can badge the learner's own.
 function availableSkills() {
-  return Array.isArray(chatConfig.availableSkills) ? chatConfig.availableSkills : [];
+  const course = Array.isArray(chatConfig.availableSkills) ? chatConfig.availableSkills : [];
+  const learner = Array.isArray(chatConfig.availableLearnerSkills) ? chatConfig.availableLearnerSkills : [];
+  return [
+    ...course.map((s) => ({ ...s, source: 'course' })),
+    ...learner.map((s) => ({ ...s, source: 'learner' })),
+  ];
 }
 
 /** The partial slug being typed (e.g. "" or "deb" for "/" or "/deb"), or null when not in a slash-command context. */
@@ -1848,7 +1870,10 @@ function renderSkillMenu() {
   skillMenuEl.innerHTML = skillMenuMatches
     .map((skill, i) => `
       <button type="button" id="skill-menu-option-${i}" class="skill-menu__item${i === skillMenuIndex ? ' selected' : ''}" data-index="${i}" role="option" aria-selected="${i === skillMenuIndex}">
-        <span class="skill-menu__name">/${escapeHtml(skill.slug)}</span>
+        <span class="skill-menu__name-row">
+          <span class="skill-menu__name">/${escapeHtml(skill.slug)}</span>
+          ${skill.source === 'learner' ? `<span class="tag secondary skill-menu__badge">${t('Yours')}</span>` : ''}
+        </span>
         ${skill.description ? `<span class="skill-menu__desc">${escapeHtml(skill.description)}</span>` : ''}
       </button>
     `)
@@ -1900,6 +1925,227 @@ document.addEventListener('click', (e) => {
   if (skillMenuEl.contains(e.target) || promptInput.contains(e.target)) return;
   closeSkillMenu();
 });
+
+// ── Learner-authored skills ────────────────────────────────────
+// Gated by chatConfig.allowLearnerSkills (the server enforces the same gate
+// on every endpoint — see server.js). The client only ever holds slug/name/
+// description metadata for autocomplete (availableSkills() above); the full
+// records, bodies included, are fetched only when the management modal opens.
+function slugify(text) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+async function fetchLearnerSkills() {
+  const res = await fetch('/api/learner-skills');
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data.skills) ? data.skills : [];
+}
+
+// Keeps the composer's autocomplete in sync with the learner's store right
+// after a create/delete, without waiting for a reload.
+function syncLearnerSkillsMetadata(skills) {
+  chatConfig.availableLearnerSkills = skills.map(({ slug, name, description }) => ({
+    slug,
+    name,
+    description,
+  }));
+}
+
+function renderLearnerSkillsList(container, skills) {
+  if (skills.length === 0) {
+    container.innerHTML = `<p class="body-xsmall settings-row__desc">${t("You haven't saved any skills yet.")}</p>`;
+    return;
+  }
+  container.innerHTML = skills
+    .map((skill) => `
+      <div class="learner-skill-row" data-slug="${escapeHtml(skill.slug)}">
+        <div class="learner-skill-row__info">
+          <span class="body-small learner-skill-row__name">${escapeHtml(skill.name)}</span>
+          <span class="tag secondary learner-skill-row__slug">/${escapeHtml(skill.slug)}</span>
+          ${skill.description ? `<span class="body-xsmall learner-skill-row__desc">${escapeHtml(skill.description)}</span>` : ''}
+        </div>
+        <button type="button" class="button-icon learner-skill-row__delete" aria-label="${t('Delete skill')}" title="${t('Delete')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </div>
+    `)
+    .join('');
+}
+
+/**
+ * Opens the "Manage your skills" modal: a fresh Modal instance every time
+ * (like confirmAndReplaceChat), since its content depends on the learner's
+ * current store rather than being reusable chrome like the Settings modal.
+ * @param {{ name?: string, slug?: string, description?: string, body?: string }} [draft] - Prefills the create form, e.g. from "Save as skill".
+ */
+async function openLearnerSkillsModal(draft) {
+  const content = document.createElement('div');
+  content.className = 'settings-content learner-skills-content';
+  content.innerHTML = `
+    <section class="settings-section">
+      <h3 class="label-small settings-section__title">${t('Your skills')}</h3>
+      <div id="learnerSkillsList" class="learner-skills-list"></div>
+    </section>
+    <section class="settings-section">
+      <h3 class="label-small settings-section__title">${t('Create a new skill')}</h3>
+      <div class="settings-row">
+        <label class="body-small settings-row__label" for="learnerSkillNameEl">${t('Name')}</label>
+        <input type="text" class="input" id="learnerSkillNameEl" placeholder="${t('e.g. Socratic Hints')}" />
+      </div>
+      <div class="settings-row">
+        <label class="body-small settings-row__label" for="learnerSkillSlugEl">${t('Slash command')}</label>
+        <input type="text" class="input" id="learnerSkillSlugEl" placeholder="${t('e.g. socratic-hints')}" />
+      </div>
+      <div class="settings-row">
+        <label class="body-small settings-row__label" for="learnerSkillDescEl">${t('Description')}</label>
+        <input type="text" class="input" id="learnerSkillDescEl" placeholder="${t('When should this fire?')}" />
+      </div>
+      <div class="settings-row">
+        <label class="body-small settings-row__label" for="learnerSkillBodyEl">${t('Instructions')}</label>
+        <textarea class="settings-textarea body-small" id="learnerSkillBodyEl" rows="4" placeholder="${t('What should Cosmo do when this skill is invoked?')}"></textarea>
+      </div>
+      <p class="body-xsmall learner-skills-error" id="learnerSkillErrorEl" hidden></p>
+    </section>
+  `;
+
+  const nameEl = content.querySelector('#learnerSkillNameEl');
+  const slugEl = content.querySelector('#learnerSkillSlugEl');
+  const descEl = content.querySelector('#learnerSkillDescEl');
+  const bodyEl = content.querySelector('#learnerSkillBodyEl');
+  const errorEl = content.querySelector('#learnerSkillErrorEl');
+
+  // Auto-suggest the slug from the name, but stop overwriting it once the
+  // learner has edited the slug field directly.
+  let slugTouched = false;
+  slugEl.addEventListener('input', () => { slugTouched = true; });
+  nameEl.addEventListener('input', () => {
+    if (!slugTouched) slugEl.value = slugify(nameEl.value);
+  });
+
+  if (draft) {
+    nameEl.value = draft.name || '';
+    slugEl.value = draft.slug ? slugify(draft.slug) : slugify(draft.name || '');
+    descEl.value = draft.description || '';
+    bodyEl.value = draft.body || '';
+  }
+
+  async function refreshList() {
+    const skills = await fetchLearnerSkills();
+    syncLearnerSkillsMetadata(skills);
+    const el = content.querySelector('#learnerSkillsList');
+    if (el) renderLearnerSkillsList(el, skills);
+  }
+
+  content.querySelector('#learnerSkillsList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.learner-skill-row__delete');
+    if (!btn) return;
+    const slug = btn.closest('.learner-skill-row')?.dataset.slug;
+    if (!slug) return;
+    await fetch(`/api/learner-skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+    await refreshList();
+  });
+
+  // Footer button (not the scrollable content) so it's always reachable,
+  // regardless of how long the skills list or form grows.
+  async function handleSave(saveBtn) {
+    errorEl.hidden = true;
+    const payload = {
+      slug: slugEl.value.trim(),
+      name: nameEl.value.trim(),
+      description: descEl.value.trim(),
+      body: bodyEl.value.trim(),
+    };
+    saveBtn.disabled = true;
+    try {
+      const res = await fetch('/api/learner-skills', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errorEl.textContent = data.error || t('Could not save this skill.');
+        errorEl.hidden = false;
+        return;
+      }
+      nameEl.value = '';
+      slugEl.value = '';
+      descEl.value = '';
+      bodyEl.value = '';
+      slugTouched = false;
+      await refreshList();
+    } finally {
+      saveBtn.disabled = false;
+    }
+  }
+
+  const modal = new Modal({
+    size: 'medium',
+    title: t('Your skills'),
+    content,
+    closeButtonLabel: t('Close modal'),
+    closeOnOverlayClick: true,
+    closeOnEscape: true,
+    footerButtons: [
+      { label: t('Close'), type: 'secondary', onClick: () => modal.close() },
+      { label: t('Save skill'), type: 'primary', onClick: (e) => handleSave(e.target) },
+    ],
+  });
+
+  modal.open();
+  await refreshList();
+}
+
+if (learnerSkillsBtn) learnerSkillsBtn.addEventListener('click', () => openLearnerSkillsModal());
+
+/**
+ * Asks Cosmo to draft a reusable skill from the active session's recent
+ * conversation, then opens the management modal pre-filled with the draft
+ * for the learner to review, edit, and explicitly save. Never persists
+ * anything itself — the learner's own "Save skill" click in the modal is
+ * what writes to their store, through the same validation as any other
+ * submission.
+ * @param {HTMLButtonElement} btn
+ */
+async function draftLearnerSkillFromConversation(btn) {
+  const rt = await ensureActiveReady();
+  if (!rt?.sessionId) return;
+  const originalLabel = btn.getAttribute('aria-label');
+  const originalTitle = btn.title;
+  btn.disabled = true;
+  btn.classList.add('button-icon--busy');
+  btn.setAttribute('aria-busy', 'true');
+  btn.setAttribute('aria-label', t('Drafting skill…'));
+  btn.title = t('Drafting skill…');
+  try {
+    const res = await fetch('/api/learner-skills/draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: rt.sessionId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      console.error('[ChatCPT] Draft skill failed:', data.error);
+      return;
+    }
+    await openLearnerSkillsModal(data);
+  } catch (err) {
+    console.error('[ChatCPT] Draft skill error:', err);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('button-icon--busy');
+    btn.removeAttribute('aria-busy');
+    btn.setAttribute('aria-label', originalLabel);
+    btn.title = originalTitle;
+  }
+}
 
 // ── Input wiring ──────────────────────────────────────────────
 promptInput.addEventListener('input', () => {
@@ -2416,6 +2662,9 @@ async function resendOnForkedSession(historyMessages, userText, userFiles) {
 // Icons for the message hover actions (inline SVG, inherit currentColor).
 const REGEN_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+</svg>`;
+const SAVE_SKILL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
 </svg>`;
 
 // Copy to clipboard with a brief checkmark confirmation on the button.
