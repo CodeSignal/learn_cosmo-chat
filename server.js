@@ -7,6 +7,7 @@ import { OctavusClient, toSSEStream } from '@octavus/server-sdk';
 import {
   deriveTitle,
   readJsonFile,
+  readJsonFileStrict,
   writeJsonFile,
   buildSessionInput,
   buildSessionRecord,
@@ -28,8 +29,6 @@ import {
   applyForcedSkill,
 } from './lib/skills.js';
 import {
-  readLearnerSkillsFile,
-  updateLearnerSkillsFile,
   validateLearnerSkillSubmission,
   checkLearnerSkillAvailable,
   LearnerSkillConflictError,
@@ -39,7 +38,6 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SESSIONS_FILE = path.join(__dirname, 'chat-sessions.json');
 const CONFIG_FILE   = path.join(__dirname, 'chat-config.json');
-const LEARNER_SKILLS_FILE = path.join(__dirname, 'learner-skills.json');
 const MODELS_FILE   = path.join(__dirname, 'current-models.txt');
 const CAPABILITIES_FILE = path.join(__dirname, 'model-capabilities.json');
 const I18N_DIR      = path.join(__dirname, 'i18n');
@@ -147,10 +145,10 @@ app.get('/api/config', async (_req, res) => {
   );
   if (activeSkills.length > 0) body.availableSkills = activeSkills;
 
-  // Reads the learner-skills file only when the feature is on, matching the
+  // Reads the sessions file only when the feature is on, matching the
   // course-author list's lazy read above.
   if (config.allowLearnerSkills) {
-    const { skills: learnerSkills } = await readLearnerSkillsFile(LEARNER_SKILLS_FILE);
+    const { skills: learnerSkills } = await readSessionsFile();
     if (learnerSkills.length > 0) {
       body.availableLearnerSkills = learnerSkills.map(({ slug, name, description }) => ({
         slug,
@@ -199,7 +197,19 @@ app.get('/api/models', async (_req, res) => {
 });
 
 // ── Session file helpers ──────────────────────────────────────
-const readSessionsFile = () => readJsonFile(SESSIONS_FILE, { sessions: [] });
+// chat-sessions.json holds both `sessions` and the learner's `skills`
+// (lib/learner-skills.js), so one file, one queue: a session save and a
+// skill save can never race each other into a lost update. A fresh object
+// per call, never a shared constant: a mutator may mutate it in place, and
+// reusing one instance across calls would leak those mutations forward.
+const emptySessionsFile = () => ({ sessions: [], skills: [] });
+// A file written before `skills` existed has no such key; treat that the same
+// as an empty array rather than making every reader null-check it.
+function normalizeSessionsData(data) {
+  if (!Array.isArray(data.skills)) data.skills = [];
+  return data;
+}
+const readSessionsFile = async () => normalizeSessionsData(await readJsonFile(SESSIONS_FILE, emptySessionsFile()));
 const writeSessionsFile = (data) => writeJsonFile(SESSIONS_FILE, data);
 
 /**
@@ -208,10 +218,16 @@ const writeSessionsFile = (data) => writeJsonFile(SESSIONS_FILE, data);
  *   • a new object → write that object
  *   • undefined → write the (possibly mutated) existing data
  *   • false → skip persistence
+ *
+ * Unlike readSessionsFile above (a display read, where a swallowed error just
+ * means "nothing to show yet"), the read here is strict: an unreadable store
+ * (corrupt JSON, EACCES, ...) must never look like an empty one, or writing
+ * back would wipe out every session and skill already on disk instead of
+ * just failing this one request.
  */
 function updateSessionsFile(mutator) {
   return enqueueSessionsWrite(async () => {
-    const data = await readSessionsFile();
+    const data = normalizeSessionsData(await readJsonFileStrict(SESSIONS_FILE, emptySessionsFile()));
     const next = await mutator(data);
     if (next !== false) await writeSessionsFile(next ?? data);
     return next ?? data;
@@ -423,7 +439,7 @@ function requireLearnerSkillsEnabled(config, res) {
 app.get('/api/learner-skills', async (_req, res) => {
   const config = await readConfig();
   if (!requireLearnerSkillsEnabled(config, res)) return;
-  const { skills } = await readLearnerSkillsFile(LEARNER_SKILLS_FILE);
+  const { skills } = await readSessionsFile();
   res.json({ skills });
 });
 
@@ -433,7 +449,7 @@ app.post('/api/learner-skills', async (req, res) => {
 
   const [skillCatalog, { skills: existingSkills }] = await Promise.all([
     loadSkillCatalog(SKILLS_DIR, fs),
-    readLearnerSkillsFile(LEARNER_SKILLS_FILE),
+    readSessionsFile(),
   ]);
   const activeSkills = resolveActiveSkills(config, skillCatalog);
 
@@ -444,7 +460,7 @@ app.post('/api/learner-skills', async (req, res) => {
 
   const record = { ...result.skill, createdAt: new Date().toISOString() };
   try {
-    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+    await updateSessionsFile((data) => {
       // Re-check atomically against the store as the queue is about to write
       // it: the Promise.all snapshot above can go stale under a concurrent
       // submission (two requests racing past the pre-check with the same
@@ -470,7 +486,7 @@ app.delete('/api/learner-skills/:slug', async (req, res) => {
 
   const { slug } = req.params;
   try {
-    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+    await updateSessionsFile((data) => {
       data.skills = data.skills.filter((s) => s.slug !== slug);
       return data;
     });
@@ -566,11 +582,10 @@ app.post('/api/trigger', async (req, res) => {
 
     // Only a fallback for a slug the course-author catalog didn't resolve:
     // applyForcedSkill already set FORCED_SKILL_INSTRUCTIONS in that case,
-    // and applyLearnerSkillFallback won't override it. Reads the
-    // learner-skills file only when a slug was sent and this exercise has
-    // the feature on.
+    // and applyLearnerSkillFallback won't override it. Reads the sessions
+    // file only when a slug was sent and this exercise has the feature on.
     const learnerSkills = config?.allowLearnerSkills && slug
-      ? (await readLearnerSkillsFile(LEARNER_SKILLS_FILE)).skills
+      ? (await readSessionsFile()).skills
       : [];
     applyLearnerSkillFallback(payload.input, slug, config, learnerSkills);
   }

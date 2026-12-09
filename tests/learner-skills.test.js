@@ -9,8 +9,8 @@ import {
 } from '../lib/learner-skills.js';
 
 // ── checkLearnerSkillAvailable ──────────────────────────────────
-// The write path (server.js) re-runs this atomically inside the
-// learner-skills file's queue, so it has its own contract independent of
+// The write path (server.js) re-runs this atomically inside
+// updateSessionsFile's queue, so it has its own contract independent of
 // validateLearnerSkillSubmission's optimistic pre-check.
 
 describe('checkLearnerSkillAvailable', () => {
