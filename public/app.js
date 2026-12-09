@@ -1939,9 +1939,12 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+// Throws on failure rather than returning [] — a caller recovering silently
+// to an empty list would wipe out already-known skills (autocomplete, the
+// modal's own list) on a merely transient error.
 async function fetchLearnerSkills() {
   const res = await fetch('/api/learner-skills');
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`Failed to load learner skills (${res.status})`);
   const data = await res.json();
   return Array.isArray(data.skills) ? data.skills : [];
 }
@@ -1968,6 +1971,10 @@ function renderLearnerSkillsList(container, skills) {
           <span class="body-small learner-skill-row__name">${escapeHtml(skill.name)}</span>
           <span class="tag secondary learner-skill-row__slug">/${escapeHtml(skill.slug)}</span>
           ${skill.description ? `<span class="body-xsmall learner-skill-row__desc">${escapeHtml(skill.description)}</span>` : ''}
+          <details class="learner-skill-row__details">
+            <summary class="body-xsmall">${t('Instructions')}</summary>
+            <p class="body-xsmall">${escapeHtml(skill.body)}</p>
+          </details>
         </div>
         <button type="button" class="button-icon learner-skill-row__delete" aria-label="${t('Delete skill')}" title="${t('Delete')}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1984,8 +1991,9 @@ function renderLearnerSkillsList(container, skills) {
  * (like confirmAndReplaceChat), since its content depends on the learner's
  * current store rather than being reusable chrome like the Settings modal.
  * @param {{ name?: string, slug?: string, description?: string, body?: string }} [draft] - Prefills the create form, e.g. from "Save as skill".
+ * @param {string} [initialError] - Shown immediately on open, e.g. when drafting a skill failed.
  */
-async function openLearnerSkillsModal(draft) {
+async function openLearnerSkillsModal(draft, initialError) {
   const content = document.createElement('div');
   content.className = 'settings-content learner-skills-content';
   content.innerHTML = `
@@ -2021,6 +2029,11 @@ async function openLearnerSkillsModal(draft) {
   const bodyEl = content.querySelector('#learnerSkillBodyEl');
   const errorEl = content.querySelector('#learnerSkillErrorEl');
 
+  if (initialError) {
+    errorEl.textContent = initialError;
+    errorEl.hidden = false;
+  }
+
   // Auto-suggest the slug from the name, but stop overwriting it once the
   // learner has edited the slug field directly.
   let slugTouched = false;
@@ -2046,14 +2059,30 @@ async function openLearnerSkillsModal(draft) {
   }
 
   async function refreshList() {
-    applySkillsUpdate(await fetchLearnerSkills());
+    try {
+      applySkillsUpdate(await fetchLearnerSkills());
+    } catch {
+      // Leave currentSkills as it was — replacing it with [] on a merely
+      // transient load failure would make the learner think their skills
+      // were gone.
+      errorEl.textContent = t('Could not load your skills.');
+      errorEl.hidden = false;
+    }
   }
+
+  // The initial load and every mutation below share this one promise: a
+  // delete or save that starts before it resolves awaits it first, so it
+  // always applies on top of the authoritative list from the server, never
+  // the other way around (a slow initial GET landing after a mutation would
+  // otherwise overwrite it).
+  const initialLoad = refreshList();
 
   content.querySelector('#learnerSkillsList').addEventListener('click', async (e) => {
     const btn = e.target.closest('.learner-skill-row__delete');
     if (!btn) return;
     const slug = btn.closest('.learner-skill-row')?.dataset.slug;
     if (!slug) return;
+    await initialLoad;
     errorEl.hidden = true;
     try {
       const res = await fetch(`/api/learner-skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
@@ -2074,6 +2103,7 @@ async function openLearnerSkillsModal(draft) {
   // Footer button (not the scrollable content) so it's always reachable,
   // regardless of how long the skills list or form grows.
   async function handleSave(saveBtn) {
+    await initialLoad;
     errorEl.hidden = true;
     const payload = {
       slug: slugEl.value.trim(),
@@ -2100,6 +2130,9 @@ async function openLearnerSkillsModal(draft) {
       bodyEl.value = '';
       slugTouched = false;
       applySkillsUpdate([...currentSkills, data]);
+    } catch {
+      errorEl.textContent = t('Could not save this skill.');
+      errorEl.hidden = false;
     } finally {
       saveBtn.disabled = false;
     }
@@ -2119,7 +2152,7 @@ async function openLearnerSkillsModal(draft) {
   });
 
   modal.open();
-  await refreshList();
+  await initialLoad;
 }
 
 if (learnerSkillsBtn) learnerSkillsBtn.addEventListener('click', () => openLearnerSkillsModal());
@@ -2151,12 +2184,13 @@ async function draftLearnerSkillFromConversation(btn) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      console.error('[ChatCPT] Draft skill failed:', data.error);
+      await openLearnerSkillsModal(undefined, data.error || t('Could not draft a skill from this conversation.'));
       return;
     }
     await openLearnerSkillsModal(data);
   } catch (err) {
     console.error('[ChatCPT] Draft skill error:', err);
+    await openLearnerSkillsModal(undefined, t('Could not draft a skill from this conversation.'));
   } finally {
     btn.disabled = false;
     btn.classList.remove('button-icon--busy');

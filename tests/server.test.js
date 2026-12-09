@@ -629,6 +629,15 @@ describe('POST /api/learner-skills', () => {
     expect(res.status).toBe(409);
     expect(fs.writeFile).not.toHaveBeenCalled();
   });
+
+  it('returns 500 on an unexpected filesystem error', async () => {
+    mockLearnerSkillsCreate({ config: { allowLearnerSkills: true } });
+    fs.writeFile.mockRejectedValue(new Error('disk full'));
+    const res = await request(app)
+      .post('/api/learner-skills')
+      .send({ slug: 'my-skill', name: 'Mine', body: 'B' });
+    expect(res.status).toBe(500);
+  });
 });
 
 // ── DELETE /api/learner-skills/:slug ──────────────────────────
@@ -676,6 +685,19 @@ describe('DELETE /api/learner-skills/:slug', () => {
     const res = await request(app).delete('/api/learner-skills/nonexistent');
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
+  });
+
+  it('returns 500 on an unexpected filesystem error', async () => {
+    fs.readFile.mockImplementation((p) => {
+      const path = String(p);
+      if (path.includes('chat-config')) return Promise.resolve(JSON.stringify({ allowLearnerSkills: true }));
+      if (path.includes('learner-skills')) return Promise.resolve(JSON.stringify({ skills: [] }));
+      return Promise.reject(new Error('ENOENT'));
+    });
+    fs.writeFile.mockRejectedValue(new Error('disk full'));
+
+    const res = await request(app).delete('/api/learner-skills/delete-me');
+    expect(res.status).toBe(500);
   });
 });
 
@@ -736,6 +758,20 @@ describe('POST /api/learner-skills/draft', () => {
     fs.readFile.mockResolvedValue(JSON.stringify({ allowLearnerSkills: true }));
     executeMock.mockReturnValue((async function* () {
       yield { type: 'text-delta', id: '1', delta: 'Sorry, I cannot help with that.' };
+    })());
+
+    const res = await request(app)
+      .post('/api/learner-skills/draft')
+      .send({ sessionId: 's1' });
+    expect(res.status).toBe(422);
+  });
+
+  it('returns 422 when the parsed JSON is missing required string fields', async () => {
+    fs.readFile.mockResolvedValue(JSON.stringify({ allowLearnerSkills: true }));
+    executeMock.mockReturnValue((async function* () {
+      // Valid JSON, but `body` is missing and `slug` is the wrong type -
+      // exactly the shape parseDraftJSON's success path can't catch on its own.
+      yield { type: 'text-delta', id: '1', delta: '{"name": "My Skill", "slug": 42, "description": "Mine"}' };
     })());
 
     const res = await request(app)

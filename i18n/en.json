@@ -100,6 +100,8 @@
     "What should Cosmo do when this skill is invoked?": "What should Cosmo do when this skill is invoked?",
     "Save skill": "Save skill",
     "Could not save this skill.": "Could not save this skill.",
-    "Could not delete this skill.": "Could not delete this skill."
+    "Could not delete this skill.": "Could not delete this skill.",
+    "Could not load your skills.": "Could not load your skills.",
+    "Could not draft a skill from this conversation.": "Could not draft a skill from this conversation."
   }
 }

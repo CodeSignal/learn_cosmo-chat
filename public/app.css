@@ -1508,6 +1508,21 @@ textarea.input.composer__textarea:focus-visible {
   color: var(--Colors-Text-Body-Light);
 }
 
+.learner-skill-row__details {
+  width: 100%;
+  color: var(--Colors-Text-Body-Light);
+}
+
+.learner-skill-row__details summary {
+  cursor: pointer;
+}
+
+.learner-skill-row__details p {
+  margin: var(--UI-Spacing-spacing-xxs) 0 0;
+  white-space: pre-wrap;
+  color: var(--Colors-Text-Body-Default);
+}
+
 .learner-skill-row__delete {
   flex-shrink: 0;
 }
@@ -1735,6 +1750,12 @@ textarea.input.composer__textarea {
   height: 40px;
   box-sizing: border-box;
   padding: 0 var(--UI-Spacing-spacing-mxs) 0 var(--UI-Spacing-spacing-ms);
+}
+
+.composer__toolbar-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--UI-Spacing-spacing-ms);
 }
 
 .composer__attach-icons {

@@ -458,7 +458,8 @@ app.post('/api/learner-skills', async (req, res) => {
     if (err instanceof LearnerSkillConflictError) {
       return res.status(err.status).json({ error: err.message });
     }
-    throw err;
+    console.error('[learner-skills] Error:', err);
+    return res.status(500).json({ error: 'Failed to save this skill' });
   }
   res.json(record);
 });
@@ -468,10 +469,15 @@ app.delete('/api/learner-skills/:slug', async (req, res) => {
   if (!requireLearnerSkillsEnabled(config, res)) return;
 
   const { slug } = req.params;
-  await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
-    data.skills = data.skills.filter((s) => s.slug !== slug);
-    return data;
-  });
+  try {
+    await updateLearnerSkillsFile(LEARNER_SKILLS_FILE, (data) => {
+      data.skills = data.skills.filter((s) => s.slug !== slug);
+      return data;
+    });
+  } catch (err) {
+    console.error('[learner-skills] Error:', err);
+    return res.status(500).json({ error: 'Failed to delete this skill' });
+  }
   res.json({ ok: true });
 });
 
@@ -488,6 +494,19 @@ function parseDraftJSON(text) {
   } catch {
     return null;
   }
+}
+
+// draft-learner-skill.md asks the model for {name, slug, description, body},
+// all strings, but that's a prompt-level ask, not a guarantee: the client
+// feeds slug straight into slugify() and renders the rest as text, so a
+// malformed or wrong-typed response needs to be caught here, not there.
+function isValidDraftShape(draft) {
+  return (
+    typeof draft.name === 'string' &&
+    typeof draft.slug === 'string' &&
+    typeof draft.description === 'string' &&
+    typeof draft.body === 'string'
+  );
 }
 
 // Never writes to learner-skills.json itself: the learner's own POST
@@ -514,6 +533,9 @@ app.post('/api/learner-skills/draft', async (req, res) => {
     const draft = parseDraftJSON(text);
     if (!draft || draft.error) {
       return res.status(422).json({ error: draft?.error || "Couldn't draft a skill from this conversation yet." });
+    }
+    if (!isValidDraftShape(draft)) {
+      return res.status(422).json({ error: "Couldn't draft a skill from this conversation yet." });
     }
     res.json(draft);
   } catch (err) {
