@@ -29,6 +29,7 @@ import {
   applyForcedSkill,
 } from './lib/skills.js';
 import {
+  MAX_LEARNER_SKILL_BODY_LENGTH,
   validateLearnerSkillSubmission,
   checkLearnerSkillAvailable,
   LearnerSkillConflictError,
@@ -550,7 +551,11 @@ app.post('/api/learner-skills/draft', async (req, res) => {
 
   try {
     const session = octavus.sessions.attach(sessionId);
-    const events = session.execute({ type: 'trigger', triggerName: 'draft-learner-skill' });
+    const events = session.execute({
+      type: 'trigger',
+      triggerName: 'draft-learner-skill',
+      input: { MAX_LEARNER_SKILL_BODY_LENGTH: String(MAX_LEARNER_SKILL_BODY_LENGTH) },
+    });
     let text = '';
     for await (const event of events) {
       if (event.type === 'text-delta') text += event.delta;

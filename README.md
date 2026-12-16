@@ -255,7 +255,7 @@ Key differences from a course-author skill:
 - **Force-invoke only.** A learner skill never participates in Cosmo's own ambient relevance judgment; it only ever fires when the learner explicitly types `/<slug>`.
 - **Persisted per machine, not per exercise.** Saved to the `skills` array in `chat-sessions.json`, gitignored. It survives a reload or "New chat" within the same running server, but not past the container's lifetime, the same durability class as conversation history.
 - **No shadowing.** A slug that collides with a course-author skill is rejected at creation time, so a learner never ends up with a saved skill that quietly never fires.
-- **Capped** at 20 saved skills and 2000 characters per body.
+- **Capped** at 20 saved skills and 8000 characters per body.
 
 The composer's "/" autocomplete lists a learner's own skills alongside course-author ones, badged to tell them apart. The learner manages their skills (create, review, delete) from the skills icon in the composer toolbar.
 
