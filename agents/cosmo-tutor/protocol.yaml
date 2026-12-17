@@ -62,7 +62,7 @@ triggers:
         type: string
         optional: true
         default: "8000"
-        description: Max character length of a saved learner-skill body. The draft body must stay under this.
+        description: The draft body must stay under this.
 
 
 skills:
