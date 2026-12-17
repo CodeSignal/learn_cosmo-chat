@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { describe, it, expect } from 'vitest';
 import {
   MAX_LEARNER_SKILLS,
@@ -7,6 +8,16 @@ import {
   resolveLearnerSkillInstructions,
   applyLearnerSkillFallback,
 } from '../lib/learner-skills.js';
+
+describe('MAX_LEARNER_SKILL_BODY_LENGTH', () => {
+  it('keeps the draft-learner-skill protocol default in lockstep with the save cap', () => {
+    const yaml = readFileSync(new URL('../agents/cosmo-tutor/protocol.yaml', import.meta.url), 'utf8');
+    const match = yaml.match(
+      /draft-learner-skill:\s+input:\s+MAX_LEARNER_SKILL_BODY_LENGTH:[\s\S]*?default: "(\d+)"/,
+    );
+    expect(match?.[1]).toBe(String(MAX_LEARNER_SKILL_BODY_LENGTH));
+  });
+});
 
 // ── checkLearnerSkillAvailable ──────────────────────────────────
 // The write path (server.js) re-runs this atomically inside

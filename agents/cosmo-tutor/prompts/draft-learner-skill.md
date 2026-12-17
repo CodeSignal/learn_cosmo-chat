@@ -13,7 +13,7 @@ Guidance for each field:
 - `name`: a few words, Title Case, naming what the skill does.
 - `slug`: letters, digits, underscores and hyphens only, derived from the name.
 - `description`: one sentence, written for the learner, describing the trigger or purpose.
-- `body`: the behavior to repeat, written as a direct instruction (e.g. "Ask three Socratic questions before giving the answer" rather than "The user wanted Socratic questions").
+- `body`: the behavior to repeat, written as a direct instruction (e.g. "Ask three Socratic questions before giving the answer" rather than "The user wanted Socratic questions"). At most {{MAX_LEARNER_SKILL_BODY_LENGTH}} characters. Distill to the rules, steps, and examples needed to repeat the same kind of help.
 
 If nothing in the recent conversation is distinct or reusable enough to
 become a skill, respond with this exact JSON object instead:

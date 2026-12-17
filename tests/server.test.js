@@ -46,6 +46,7 @@ vi.mock('dotenv/config', () => ({}));
 const fs = (await import('fs/promises')).default;
 const { createAgentSession } = await import('../lib/octavus-create.js');
 const { toSSEStream } = await import('@octavus/server-sdk');
+const { MAX_LEARNER_SKILL_BODY_LENGTH } = await import('../lib/learner-skills.js');
 
 // Set env vars before importing server
 process.env.NODE_ENV = 'test';
@@ -789,6 +790,11 @@ describe('POST /api/learner-skills/draft', () => {
       .send({ sessionId: 's1' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual(draft);
+    expect(executeMock).toHaveBeenCalledWith({
+      type: 'trigger',
+      triggerName: 'draft-learner-skill',
+      input: { MAX_LEARNER_SKILL_BODY_LENGTH: String(MAX_LEARNER_SKILL_BODY_LENGTH) },
+    });
   });
 
   it("returns 422 when the model says there's nothing reusable yet", async () => {
