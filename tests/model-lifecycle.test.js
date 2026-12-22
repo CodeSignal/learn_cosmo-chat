@@ -20,6 +20,9 @@ describe('statusFromShutdownAt', () => {
   it('returns null for missing or invalid dates', () => {
     expect(statusFromShutdownAt(null, now)).toBeNull();
     expect(statusFromShutdownAt('not-a-date', now)).toBeNull();
+    expect(statusFromShutdownAt('2026-02-30', now)).toBeNull();
+    expect(statusFromShutdownAt('2026-12-22T00:00:00Z', now)).toBeNull();
+    expect(statusFromShutdownAt('2026/12/22', now)).toBeNull();
   });
 });
 
@@ -41,10 +44,35 @@ describe('resolveLifecycle', () => {
     });
   });
 
+  it('falls through when the overlay date is invalid', () => {
+    expect(
+      resolveLifecycle(
+        { shutdownAt: '2026-02-30', status: 'deprecated' },
+        { deprecation: { shutdownAt: '2027-01-14' } },
+        true,
+        now,
+      ),
+    ).toEqual({ status: 'deprecated' });
+    expect(
+      resolveLifecycle(
+        { shutdownAt: 'not-a-date' },
+        { deprecation: { shutdownAt: '2027-01-14' } },
+        true,
+        now,
+      ),
+    ).toEqual({ status: 'deprecated', shutdownAt: '2027-01-14' });
+  });
+
   it('falls through to Octavus shutdownAt', () => {
     expect(
       resolveLifecycle(null, { deprecation: { shutdownAt: '2027-01-14' } }, true, now),
     ).toEqual({ status: 'deprecated', shutdownAt: '2027-01-14' });
+  });
+
+  it('falls through when the Octavus date is invalid', () => {
+    expect(
+      resolveLifecycle(null, { deprecation: { shutdownAt: '2026-02-30' } }, false, now),
+    ).toEqual({ status: 'sunset' });
   });
 
   it('marks sunset when the live Octavus catalog was fetched and the id is absent', () => {

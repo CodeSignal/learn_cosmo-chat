@@ -8,6 +8,7 @@ import {
   lifecycleStatusFromMap,
   buildCapabilitiesPayload,
   loadCapabilities,
+  computeSupportsThinking,
 } from '../lib/model-capabilities.js';
 
 describe('normalizeModelId', () => {
@@ -52,6 +53,31 @@ describe('providerHeuristicSupportsThinking', () => {
     expect(providerHeuristicSupportsThinking('openrouter/amazon/nova-premier-v1')).toBe(false);
     expect(providerHeuristicSupportsThinking('openai/gpt-4o')).toBe(false);
     expect(providerHeuristicSupportsThinking('openrouter/meta-llama/llama-4-maverick')).toBe(false);
+  });
+});
+
+describe('computeSupportsThinking', () => {
+  it('uses OpenRouter reasoning when the model is listed', () => {
+    const openRouterById = new Map([
+      ['deepseek/deepseek-r1', { supported_parameters: ['reasoning'] }],
+    ]);
+    expect(computeSupportsThinking('openrouter/deepseek/deepseek-r1', openRouterById, false)).toBe(
+      true,
+    );
+  });
+
+  it('keeps the previous catalog flag when OpenRouter has no listing', () => {
+    expect(computeSupportsThinking('openrouter/deepseek/deepseek-r1', new Map(), true)).toBe(true);
+    expect(computeSupportsThinking('openrouter/deepseek/deepseek-r1', new Map(), false)).toBe(false);
+  });
+
+  it('does not keep the previous flag when OpenRouter lists the model without reasoning', () => {
+    const openRouterById = new Map([
+      ['deepseek/deepseek-r1', { supported_parameters: ['temperature'] }],
+    ]);
+    expect(computeSupportsThinking('openrouter/deepseek/deepseek-r1', openRouterById, true)).toBe(
+      false,
+    );
   });
 });
 

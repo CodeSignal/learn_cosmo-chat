@@ -490,7 +490,7 @@
       "supportsThinking": true
     },
     "x-ai/grok-build-0.1": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "octavus/octo-1": {
@@ -579,7 +579,7 @@
       "supportsThinking": true
     },
     "openrouter/deepseek/deepseek-r1": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/deepseek/deepseek-r1-0528": {
@@ -901,7 +901,7 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen-plus-2025-07-28": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen2.5-vl-72b-instruct": {
@@ -911,14 +911,14 @@
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3-235b-a22b": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-235b-a22b-2507": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-235b-a22b-thinking-2507": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-30b-a3b": {
@@ -928,14 +928,14 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-30b-a3b-thinking-2507": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-32b": {
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3-8b": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-coder": {
@@ -955,32 +955,32 @@
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-max": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-max-thinking": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-next-80b-a3b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-next-80b-a3b-thinking": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-235b-a22b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-235b-a22b-thinking": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-30b-a3b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-30b-a3b-thinking": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-32b-instruct": {
@@ -991,7 +991,7 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-8b-thinking": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3.5-122b-a10b": {
@@ -1028,7 +1028,7 @@
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3.6-max-preview": {
-      "supportsThinking": false,
+      "supportsThinking": true,
       "status": "sunset"
     },
     "openrouter/qwen/qwen3.6-plus": {

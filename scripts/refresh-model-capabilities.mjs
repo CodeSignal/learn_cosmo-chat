@@ -7,7 +7,8 @@
  *
  * Membership is live Octavus chat IDs union keys already in the catalog, so
  * course configs that pin an old ID still resolve. Thinking flags come from
- * OpenRouter plus provider heuristics. Lifecycle comes from model-lifecycle.json
+ * OpenRouter plus provider heuristics, keeping the previous catalog value when
+ * OpenRouter has no listing. Lifecycle comes from model-lifecycle.json
  * overlay dates, then Octavus shutdownAt, then "missing from Octavus" → sunset.
  *
  * On OpenRouter failure, exits non-zero and leaves the existing snapshot
@@ -21,11 +22,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  normalizeModelId,
-  openRouterEntrySupportsThinking,
-  providerHeuristicSupportsThinking,
-} from '../lib/model-capabilities.js';
+import { computeSupportsThinking } from '../lib/model-capabilities.js';
 import { parseLifecycleOverlay, resolveLifecycle } from '../lib/model-lifecycle.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -109,19 +106,11 @@ async function readJsonOrNull(filePath) {
   }
 }
 
-function computeSupportsThinking(modelId, openRouterById) {
-  const openRouterId = normalizeModelId(modelId);
-  const entry = openRouterById?.get(openRouterId);
-  if (entry && openRouterEntrySupportsThinking(entry)) return true;
-  if (providerHeuristicSupportsThinking(modelId)) return true;
-  return false;
-}
-
 async function main() {
   const previous = await readJsonOrNull(OUT_FILE);
-  const previousIds = previous?.models && typeof previous.models === 'object'
-    ? Object.keys(previous.models)
-    : [];
+  const previousModels =
+    previous?.models && typeof previous.models === 'object' ? previous.models : {};
+  const previousIds = Object.keys(previousModels);
   const overlay = parseLifecycleOverlay(await readJsonOrNull(LIFECYCLE_FILE));
 
   let openRouterById;
@@ -155,7 +144,11 @@ async function main() {
   let thinkingCount = 0;
   let statusCount = 0;
   for (const id of membership) {
-    const supportsThinking = computeSupportsThinking(id, openRouterById);
+    const supportsThinking = computeSupportsThinking(
+      id,
+      openRouterById,
+      previousModels[id]?.supportsThinking,
+    );
     const inOctavusCatalog = octavusById ? octavusById.has(id) : undefined;
     const lifecycle = resolveLifecycle(
       overlay[id],
