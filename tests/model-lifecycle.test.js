@@ -90,6 +90,18 @@ describe('resolveLifecycle', () => {
         shutdownAt: '2026-10-23',
       }),
     ).toEqual({ status: 'sunset', shutdownAt: '2026-10-23' });
+    expect(resolveLifecycle(null, null, undefined, now, { status: 'sunset' })).toEqual({
+      status: 'sunset',
+    });
+  });
+
+  it('recomputes status from a previous shutdown date when Octavus is down', () => {
+    expect(
+      resolveLifecycle(null, null, undefined, now, {
+        status: 'deprecated',
+        shutdownAt: '2026-12-22',
+      }),
+    ).toEqual({ status: 'sunset', shutdownAt: '2026-12-22' });
   });
 
   it('does not keep previous lifecycle when Octavus lists the model as live', () => {
