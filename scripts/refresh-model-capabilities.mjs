@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * Refresh model-capabilities.json from OpenRouter + Octavus provider heuristics.
+ * Refresh model-capabilities.json from OpenRouter, Octavus, and model-lifecycle.json.
  *
  * Usage:
  *   node scripts/refresh-model-capabilities.mjs
  *
- * Reads current-models.txt, fetches OpenRouter thinking flags and the Octavus
- * catalog (shutdown dates), and writes model-capabilities.json. On OpenRouter
- * failure, exits non-zero and leaves the existing snapshot untouched.
+ * Membership is live Octavus chat IDs union keys already in the catalog, so
+ * course configs that pin an old ID still resolve. Thinking flags come from
+ * OpenRouter plus provider heuristics. Lifecycle comes from model-lifecycle.json
+ * overlay dates, then Octavus shutdownAt, then "missing from Octavus" → sunset.
  *
- * Note: OpenRouter under-reports some models (e.g. Amazon Nova Premier has no
+ * On OpenRouter failure, exits non-zero and leaves the existing snapshot
+ * untouched. On Octavus failure, keeps existing keys and applies the overlay only.
+ *
+ * OpenRouter under-reports some models (e.g. Amazon Nova Premier has no
  * `reasoning` flag but still emits tagged <thinking> CoT when Octavus THINKING
  * is on). Override those with `thinkingModels` in chat-config.json.
  */
@@ -22,90 +26,47 @@ import {
   openRouterEntrySupportsThinking,
   providerHeuristicSupportsThinking,
 } from '../lib/model-capabilities.js';
+import { parseLifecycleOverlay, resolveLifecycle } from '../lib/model-lifecycle.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const MODELS_FILE = path.join(ROOT, 'current-models.txt');
 const OUT_FILE = path.join(ROOT, 'model-capabilities.json');
+const LIFECYCLE_FILE = path.join(ROOT, 'model-lifecycle.json');
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const OCTAVUS_MODELS_URL = 'https://octavus.ai/api/models';
+const PROVIDER_ORDER = ['anthropic', 'google', 'openai', 'x-ai', 'octavus', 'openrouter'];
 
-// Official provider lifecycle when Octavus has no shutdownAt. Checked 2026-12-22
-// against OpenAI, Anthropic, Google, and SpaceXSI deprecation pages.
-const OFFICIAL_STATUS = {
-  'anthropic/claude-opus-4': 'sunset',
-  'anthropic/claude-opus-4-1': 'sunset',
-  'anthropic/claude-opus-4-5': 'deprecated',
-  'anthropic/claude-sonnet-4': 'sunset',
-  'anthropic/claude-sonnet-4-5': 'sunset',
-  'google/gemini-2.0-flash': 'sunset',
-  'google/gemini-2.0-flash-lite': 'sunset',
-  'google/gemini-2.5-flash': 'sunset',
-  'google/gemini-2.5-pro': 'sunset',
-  'google/gemini-2.5-pro-preview': 'sunset',
-  'google/gemini-3-pro-preview': 'sunset',
-  'google/gemini-3.1-flash-lite': 'deprecated',
-  'google/gemini-3.1-flash-lite-preview': 'sunset',
-  'google/gemini-3.5-flash': 'deprecated',
-  'google/gemini-3.7-flash': 'deprecated',
-  'google/gemini-4-argon': 'sunset',
-  'openai/gpt-3.5-turbo': 'sunset',
-  'openai/gpt-3.5-turbo-0613': 'sunset',
-  'openai/gpt-3.5-turbo-16k': 'sunset',
-  'openai/gpt-3.5-turbo-instruct': 'sunset',
-  'openai/gpt-4': 'sunset',
-  'openai/gpt-4-turbo': 'sunset',
-  'openai/gpt-4.1': 'deprecated',
-  'openai/gpt-4.1-mini': 'deprecated',
-  'openai/gpt-4.1-nano': 'sunset',
-  'openai/gpt-4o': 'deprecated',
-  'openai/gpt-4o-2024-05-13': 'sunset',
-  'openai/gpt-4o-2024-08-06': 'deprecated',
-  'openai/gpt-4o-2024-11-20': 'deprecated',
-  'openai/gpt-4o-mini': 'deprecated',
-  'openai/gpt-4o-mini-2024-07-18': 'deprecated',
-  'openai/gpt-5': 'sunset',
-  'openai/gpt-5-mini': 'sunset',
-  'openai/gpt-5-nano': 'sunset',
-  'openai/gpt-5-pro': 'sunset',
-  'openai/gpt-5.1': 'deprecated',
-  'openai/gpt-5.1-codex': 'sunset',
-  'openai/gpt-5.1-codex-max': 'sunset',
-  'openai/gpt-5.1-codex-mini': 'sunset',
-  'openai/gpt-5.2-chat': 'sunset',
-  'openai/gpt-5.2-codex': 'sunset',
-  'openai/gpt-5.3-codex': 'deprecated',
-  'openai/gpt-5.4-nano': 'deprecated',
-  'openai/o1': 'sunset',
-  'openai/o1-mini': 'sunset',
-  'openai/o1-pro': 'sunset',
-  'openai/o3': 'sunset',
-  'openai/o3-deep-research': 'sunset',
-  'openai/o3-mini': 'sunset',
-  'openai/o3-mini-high': 'sunset',
-  'openai/o3-pro': 'sunset',
-  'openai/o4-mini': 'sunset',
-  'openai/o4-mini-deep-research': 'sunset',
-  'openai/o4-mini-high': 'sunset',
-  'x-ai/grok-build-0.1': 'sunset',
-};
-
-function parseModelIds(raw) {
-  return raw
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('#'));
+function isNonChat(id) {
+  if (id === 'openrouter/openrouter/auto') return true;
+  if (/computer-use-preview/.test(id)) return true;
+  if (/\/gemini-omni-/.test(id)) return true;
+  if (/\/imagen-/.test(id)) return true;
+  if (/\/gemini-nano-banana/.test(id)) return true;
+  if (/gpt-image/.test(id)) return true;
+  if (/gpt-audio/.test(id)) return true;
+  if (/gpt-realtime/.test(id)) return true;
+  return (
+    /-(image|tts|audio|video|live|transcribe)(-|$)/.test(id) ||
+    /\/(image|audio|tts|transcribe|whisper|embedding|moderation|realtime|video|sora|dall-e|voice|imagine|lyria|veo|speech)(-|\/|$)/.test(
+      id,
+    ) ||
+    /(image|audio|tts|transcribe|whisper|embedding|moderation|realtime|video|sora|dall-e|voice|imagine|lyria|veo|speech)-/.test(
+      id.split('/').pop(),
+    )
+  );
 }
 
-function startOfUtcDay(date = new Date()) {
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
-
-function statusFromShutdownAt(shutdownAt, now = new Date()) {
-  if (typeof shutdownAt !== 'string' || !shutdownAt) return null;
-  const shutdownMs = Date.parse(`${shutdownAt}T00:00:00Z`);
-  if (Number.isNaN(shutdownMs)) return null;
-  return shutdownMs <= startOfUtcDay(now) ? 'sunset' : 'deprecated';
+function sortModelIds(ids) {
+  return [...ids].sort((a, b) => {
+    const pa = a.split('/')[0];
+    const pb = b.split('/')[0];
+    const ia = PROVIDER_ORDER.indexOf(pa);
+    const ib = PROVIDER_ORDER.indexOf(pb);
+    const ra = ia === -1 ? PROVIDER_ORDER.length : ia;
+    const rb = ib === -1 ? PROVIDER_ORDER.length : ib;
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b);
+  });
 }
 
 async function fetchOpenRouterModels() {
@@ -140,6 +101,14 @@ async function fetchOctavusModels() {
   return byId;
 }
 
+async function readJsonOrNull(filePath) {
+  try {
+    return JSON.parse(await fs.readFile(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 function computeSupportsThinking(modelId, openRouterById) {
   const openRouterId = normalizeModelId(modelId);
   const entry = openRouterById?.get(openRouterId);
@@ -148,18 +117,12 @@ function computeSupportsThinking(modelId, openRouterById) {
   return false;
 }
 
-function computeLifecycleStatus(modelId, octavusById) {
-  const octavus = octavusById?.get(modelId);
-  const fromOctavus = statusFromShutdownAt(octavus?.deprecation?.shutdownAt);
-  if (fromOctavus) return fromOctavus;
-  if (OFFICIAL_STATUS[modelId]) return OFFICIAL_STATUS[modelId];
-  if (octavusById && octavusById.size > 0 && !octavusById.has(modelId)) return 'sunset';
-  return null;
-}
-
 async function main() {
-  const raw = await fs.readFile(MODELS_FILE, 'utf8');
-  const modelIds = parseModelIds(raw);
+  const previous = await readJsonOrNull(OUT_FILE);
+  const previousIds = previous?.models && typeof previous.models === 'object'
+    ? Object.keys(previous.models)
+    : [];
+  const overlay = parseLifecycleOverlay(await readJsonOrNull(LIFECYCLE_FILE));
 
   let openRouterById;
   try {
@@ -178,24 +141,31 @@ async function main() {
     console.log(`Fetched ${octavusById.size} Octavus models`);
   } catch (err) {
     console.warn(
-      `[refresh-model-capabilities] Octavus fetch failed (${err.message}); applying official lifecycle overlay only`,
+      `[refresh-model-capabilities] Octavus fetch failed (${err.message}); keeping existing catalog keys and applying lifecycle overlay only`,
     );
   }
+
+  const liveChatIds = octavusById
+    ? [...octavusById.keys()].filter((id) => !isNonChat(id))
+    : [];
+  const membership = sortModelIds(new Set([...liveChatIds, ...previousIds]));
 
   const source = 'openrouter+octavus-provider-rules';
   const models = {};
   let thinkingCount = 0;
   let statusCount = 0;
-  for (const id of modelIds) {
+  for (const id of membership) {
     const supportsThinking = computeSupportsThinking(id, openRouterById);
-    const entry = { supportsThinking };
-    const status = computeLifecycleStatus(id, octavusById);
-    if (status) {
-      entry.status = status;
-      statusCount += 1;
-    }
+    const inOctavusCatalog = octavusById ? octavusById.has(id) : undefined;
+    const lifecycle = resolveLifecycle(
+      overlay[id],
+      octavusById?.get(id),
+      inOctavusCatalog,
+    );
+    const entry = { supportsThinking, ...lifecycle };
     models[id] = entry;
     if (supportsThinking) thinkingCount += 1;
+    if (entry.status) statusCount += 1;
   }
 
   const payload = {
@@ -206,7 +176,7 @@ async function main() {
 
   await fs.writeFile(OUT_FILE, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   console.log(
-    `Wrote ${OUT_FILE} (${modelIds.length} models, ${thinkingCount} with supportsThinking=true, ${statusCount} with lifecycle status, source=${source})`,
+    `Wrote ${OUT_FILE} (${membership.length} models, ${thinkingCount} with supportsThinking=true, ${statusCount} with lifecycle status, source=${source})`,
   );
 }
 

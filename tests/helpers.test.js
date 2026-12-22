@@ -505,88 +505,69 @@ describe('buildSessionRecord', () => {
 // ── filterModels ──────────────────────────────────────────────
 
 describe('filterModels', () => {
-  const rawText = [
-    '# Available models',
-    'openai/gpt-4o',
-    'anthropic/claude-3',
-    '',
-    '# Legacy',
-    'openai/gpt-3.5-turbo',
-  ].join('\n');
+  const catalog = ['openai/gpt-4o', 'anthropic/claude-3', 'openai/gpt-3.5-turbo'];
 
-  it('parses models from text, skipping comments and blank lines', () => {
-    const models = filterModels(rawText);
-    expect(models).toEqual([
-      'openai/gpt-4o',
-      'anthropic/claude-3',
-      'openai/gpt-3.5-turbo',
-    ]);
+  it('returns the catalog when no filters are set', () => {
+    expect(filterModels(catalog)).toEqual(catalog);
   });
 
   it('filters to allowed models when allowedModels is provided', () => {
-    const models = filterModels(rawText, ['openai/gpt-4o']);
-    expect(models).toEqual(['openai/gpt-4o']);
+    expect(filterModels(catalog, ['openai/gpt-4o'])).toEqual(['openai/gpt-4o']);
   });
 
   it('returns all models when allowedModels is empty array', () => {
-    const models = filterModels(rawText, []);
-    expect(models).toEqual([
-      'openai/gpt-4o',
-      'anthropic/claude-3',
-      'openai/gpt-3.5-turbo',
-    ]);
+    expect(filterModels(catalog, [])).toEqual(catalog);
   });
 
   it('returns all models when allowedModels is undefined', () => {
-    const models = filterModels(rawText, undefined);
-    expect(models).toEqual([
+    expect(filterModels(catalog, undefined)).toEqual(catalog);
+  });
+
+  it('returns empty array from missing or empty input', () => {
+    expect(filterModels([])).toEqual([]);
+    expect(filterModels(undefined)).toEqual([]);
+  });
+
+  it('returns empty when no models match the allow list', () => {
+    expect(filterModels(catalog, ['nonexistent/model'])).toEqual([]);
+  });
+
+  it('trims whitespace from model names', () => {
+    expect(filterModels(['  openai/gpt-4o  ', '  anthropic/claude-3  '])).toEqual([
       'openai/gpt-4o',
       'anthropic/claude-3',
+    ]);
+  });
+
+  it('filters by allowedModelFamilies prefix', () => {
+    expect(filterModels(catalog, undefined, ['openai'])).toEqual([
+      'openai/gpt-4o',
       'openai/gpt-3.5-turbo',
     ]);
   });
 
-  it('returns empty array from empty text', () => {
-    expect(filterModels('')).toEqual([]);
-  });
-
-  it('returns empty when no models match the allow list', () => {
-    expect(filterModels(rawText, ['nonexistent/model'])).toEqual([]);
-  });
-
-  it('trims whitespace from model names', () => {
-    const models = filterModels('  openai/gpt-4o  \n  anthropic/claude-3  ');
-    expect(models).toEqual(['openai/gpt-4o', 'anthropic/claude-3']);
-  });
-
-  it('filters by allowedModelFamilies prefix', () => {
-    const models = filterModels(rawText, undefined, ['openai']);
-    expect(models).toEqual(['openai/gpt-4o', 'openai/gpt-3.5-turbo']);
-  });
-
   it('supports multiple families in allowedModelFamilies', () => {
-    const models = filterModels(rawText, undefined, ['openai', 'anthropic']);
-    expect(models).toEqual(['openai/gpt-4o', 'anthropic/claude-3', 'openai/gpt-3.5-turbo']);
+    expect(filterModels(catalog, undefined, ['openai', 'anthropic'])).toEqual(catalog);
   });
 
   it('returns all models when allowedModelFamilies is empty array', () => {
-    const models = filterModels(rawText, undefined, []);
-    expect(models).toEqual(['openai/gpt-4o', 'anthropic/claude-3', 'openai/gpt-3.5-turbo']);
+    expect(filterModels(catalog, undefined, [])).toEqual(catalog);
   });
 
   it('returns all models when allowedModelFamilies is undefined', () => {
-    const models = filterModels(rawText, undefined, undefined);
-    expect(models).toEqual(['openai/gpt-4o', 'anthropic/claude-3', 'openai/gpt-3.5-turbo']);
+    expect(filterModels(catalog, undefined, undefined)).toEqual(catalog);
   });
 
   it('handles nested families like openrouter/deepseek', () => {
-    const raw = 'openrouter/deepseek/v4\nopenrouter/google/gemini\nopenai/gpt-5';
-    const models = filterModels(raw, undefined, ['openrouter/deepseek']);
-    expect(models).toEqual(['openrouter/deepseek/v4']);
+    const ids = ['openrouter/deepseek/v4', 'openrouter/google/gemini', 'openai/gpt-5'];
+    expect(filterModels(ids, undefined, ['openrouter/deepseek'])).toEqual([
+      'openrouter/deepseek/v4',
+    ]);
   });
 
   it('applies both allowedModels and allowedModelFamilies together', () => {
-    const models = filterModels(rawText, ['openai/gpt-4o', 'anthropic/claude-3'], ['openai']);
-    expect(models).toEqual(['openai/gpt-4o']);
+    expect(filterModels(catalog, ['openai/gpt-4o', 'anthropic/claude-3'], ['openai'])).toEqual([
+      'openai/gpt-4o',
+    ]);
   });
 });

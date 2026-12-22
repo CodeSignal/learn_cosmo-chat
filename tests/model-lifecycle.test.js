@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import {
+  statusFromShutdownAt,
+  resolveLifecycle,
+  parseLifecycleOverlay,
+} from '../lib/model-lifecycle.js';
+
+const now = new Date('2026-12-22T12:00:00Z');
+
+describe('statusFromShutdownAt', () => {
+  it('returns sunset when the shutdown date is today or past', () => {
+    expect(statusFromShutdownAt('2026-12-22', now)).toBe('sunset');
+    expect(statusFromShutdownAt('2026-10-23', now)).toBe('sunset');
+  });
+
+  it('returns deprecated when the shutdown date is in the future', () => {
+    expect(statusFromShutdownAt('2027-01-14', now)).toBe('deprecated');
+  });
+
+  it('returns null for missing or invalid dates', () => {
+    expect(statusFromShutdownAt(null, now)).toBeNull();
+    expect(statusFromShutdownAt('not-a-date', now)).toBeNull();
+  });
+});
+
+describe('resolveLifecycle', () => {
+  it('derives status from overlay shutdownAt before Octavus', () => {
+    expect(
+      resolveLifecycle(
+        { shutdownAt: '2026-10-23' },
+        { deprecation: { shutdownAt: '2027-01-14' } },
+        true,
+        now,
+      ),
+    ).toEqual({ status: 'sunset', shutdownAt: '2026-10-23' });
+  });
+
+  it('uses explicit overlay status when there is no overlay date', () => {
+    expect(resolveLifecycle({ status: 'deprecated' }, null, true, now)).toEqual({
+      status: 'deprecated',
+    });
+  });
+
+  it('falls through to Octavus shutdownAt', () => {
+    expect(
+      resolveLifecycle(null, { deprecation: { shutdownAt: '2027-01-14' } }, true, now),
+    ).toEqual({ status: 'deprecated', shutdownAt: '2027-01-14' });
+  });
+
+  it('marks sunset when the live Octavus catalog was fetched and the id is absent', () => {
+    expect(resolveLifecycle(null, null, false, now)).toEqual({ status: 'sunset' });
+  });
+
+  it('does not infer sunset when the Octavus fetch failed', () => {
+    expect(resolveLifecycle(null, null, undefined, now)).toEqual({});
+  });
+});
+
+describe('parseLifecycleOverlay', () => {
+  it('reads the models map from an overlay file', () => {
+    expect(parseLifecycleOverlay({ models: { 'openai/o1': { shutdownAt: '2026-10-23' } } })).toEqual({
+      'openai/o1': { shutdownAt: '2026-10-23' },
+    });
+  });
+
+  it('returns an empty map when the overlay is missing', () => {
+    expect(parseLifecycleOverlay(null)).toEqual({});
+  });
+});

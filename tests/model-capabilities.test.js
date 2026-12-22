@@ -168,13 +168,13 @@ describe('buildCapabilitiesPayload', () => {
       ['openai/gpt-4o', 'openai/gpt-5', 'openai/gpt-6.2-sol'],
       {},
       {
-        'openai/gpt-4o': { supportsThinking: false, status: 'deprecated' },
+        'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
         'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
         'openai/gpt-6.2-sol': { supportsThinking: true },
       },
     );
     expect(payload).toEqual({
-      'openai/gpt-4o': { supportsThinking: false, status: 'deprecated' },
+      'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
       'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
       'openai/gpt-6.2-sol': { supportsThinking: true },
     });

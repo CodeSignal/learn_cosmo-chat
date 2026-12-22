@@ -1,0 +1,32 @@
+{
+  "updatedAt": "2026-12-22",
+  "models": {
+    "google/gemini-3.5-flash": {
+      "status": "deprecated"
+    },
+    "google/gemini-3.7-flash": {
+      "status": "deprecated"
+    },
+    "openai/o1": {
+      "shutdownAt": "2026-10-23"
+    },
+    "openai/o1-mini": {
+      "shutdownAt": "2025-10-27"
+    },
+    "openai/o1-pro": {
+      "shutdownAt": "2026-10-23"
+    },
+    "openai/o3-deep-research": {
+      "shutdownAt": "2026-07-23"
+    },
+    "openai/o3-mini": {
+      "shutdownAt": "2026-10-23"
+    },
+    "openai/o4-mini": {
+      "shutdownAt": "2026-10-23"
+    },
+    "openai/o4-mini-deep-research": {
+      "shutdownAt": "2026-07-23"
+    }
+  }
+}

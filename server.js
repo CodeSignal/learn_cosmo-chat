@@ -39,7 +39,6 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SESSIONS_FILE = path.join(__dirname, 'chat-sessions.json');
 const CONFIG_FILE   = path.join(__dirname, 'chat-config.json');
-const MODELS_FILE   = path.join(__dirname, 'current-models.txt');
 const CAPABILITIES_FILE = path.join(__dirname, 'model-capabilities.json');
 const I18N_DIR      = path.join(__dirname, 'i18n');
 const SKILLS_DIR    = path.join(__dirname, 'skills');
@@ -184,12 +183,15 @@ app.post('/api/config/custom-instructions', async (req, res) => {
 // ── Models ─────────────────────────────────────────────────────
 app.get('/api/models', async (_req, res) => {
   try {
-    const [raw, config, capsFile] = await Promise.all([
-      fs.readFile(MODELS_FILE, 'utf8'),
+    const [config, capsFile] = await Promise.all([
       readConfig(),
       loadCapabilities(CAPABILITIES_FILE, fs),
     ]);
-    const models = filterModels(raw, config.allowedModels, config.allowedModelFamilies);
+    const models = filterModels(
+      Object.keys(capsFile.models),
+      config.allowedModels,
+      config.allowedModelFamilies,
+    );
     const capabilities = buildCapabilitiesPayload(models, config, capsFile.models);
     res.json({ models, capabilities });
   } catch {
