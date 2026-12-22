@@ -5,6 +5,7 @@ import {
   supportsThinkingFromMap,
   openRouterEntrySupportsThinking,
   providerHeuristicSupportsThinking,
+  lifecycleStatusFromMap,
   buildCapabilitiesPayload,
   loadCapabilities,
 } from '../lib/model-capabilities.js';
@@ -41,6 +42,10 @@ describe('providerHeuristicSupportsThinking', () => {
     expect(providerHeuristicSupportsThinking('openai/gpt-6-astra')).toBe(true);
     expect(providerHeuristicSupportsThinking('google/gemini-2.5-flash')).toBe(true);
     expect(providerHeuristicSupportsThinking('google/gemini-3-pro-preview')).toBe(true);
+    expect(providerHeuristicSupportsThinking('google/gemini-4-carbon')).toBe(true);
+    expect(providerHeuristicSupportsThinking('google/gemini-helium')).toBe(true);
+    expect(providerHeuristicSupportsThinking('x-ai/grok-4.7')).toBe(true);
+    expect(providerHeuristicSupportsThinking('openai/gpt-6.2-sol')).toBe(true);
   });
 
   it('does not treat Amazon Nova or plain GPT-4o as thinking by heuristic', () => {
@@ -124,6 +129,24 @@ describe('supportsThinking', () => {
   });
 });
 
+describe('lifecycleStatusFromMap', () => {
+  const map = {
+    'openai/gpt-4o': { supportsThinking: false, status: 'deprecated' },
+    'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
+    'anthropic/claude-sonnet-4-6': { supportsThinking: true },
+  };
+
+  it('returns deprecated or sunset when present', () => {
+    expect(lifecycleStatusFromMap('openai/gpt-4o', map)).toBe('deprecated');
+    expect(lifecycleStatusFromMap('openai/gpt-5', map)).toBe('sunset');
+  });
+
+  it('returns undefined when the model is active or absent', () => {
+    expect(lifecycleStatusFromMap('anthropic/claude-sonnet-4-6', map)).toBeUndefined();
+    expect(lifecycleStatusFromMap('openai/gpt-6.2-sol', map)).toBeUndefined();
+  });
+});
+
 describe('buildCapabilitiesPayload', () => {
   it('builds a per-id map with overrides applied', () => {
     const payload = buildCapabilitiesPayload(
@@ -137,6 +160,23 @@ describe('buildCapabilitiesPayload', () => {
     expect(payload).toEqual({
       'openrouter/amazon/nova-premier-v1': { supportsThinking: true },
       'anthropic/claude-sonnet-4-6': { supportsThinking: true },
+    });
+  });
+
+  it('passes through deprecated and sunset lifecycle status', () => {
+    const payload = buildCapabilitiesPayload(
+      ['openai/gpt-4o', 'openai/gpt-5', 'openai/gpt-6.2-sol'],
+      {},
+      {
+        'openai/gpt-4o': { supportsThinking: false, status: 'deprecated' },
+        'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
+        'openai/gpt-6.2-sol': { supportsThinking: true },
+      },
+    );
+    expect(payload).toEqual({
+      'openai/gpt-4o': { supportsThinking: false, status: 'deprecated' },
+      'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
+      'openai/gpt-6.2-sol': { supportsThinking: true },
     });
   });
 });

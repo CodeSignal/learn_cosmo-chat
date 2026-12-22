@@ -2,11 +2,18 @@
 # Format: provider/model-id
 # Source: Octavus Models API (https://octavus.ai/api/models)
 # Synced from the live catalog; chat models only (no image/audio/tts/transcribe).
+# Models that left the live catalog stay listed so course configs still resolve;
+# lifecycle (deprecated / sunset) lives in model-capabilities.json.
 
 # Anthropic
 anthropic/claude-fable-5
 anthropic/claude-fable-5-1
+anthropic/claude-fable-5-2
 anthropic/claude-haiku-4-5
+anthropic/claude-haiku-5-5
+anthropic/claude-mythos-5
+anthropic/claude-mythos-5-1
+anthropic/claude-mythos-5-2
 anthropic/claude-opus-4
 anthropic/claude-opus-4-1
 anthropic/claude-opus-4-5
@@ -15,11 +22,13 @@ anthropic/claude-opus-4-7
 anthropic/claude-opus-4-8
 anthropic/claude-opus-5
 anthropic/claude-opus-5-5
+anthropic/claude-opus-5-6
 anthropic/claude-sonnet-4
 anthropic/claude-sonnet-4-5
 anthropic/claude-sonnet-4-6
 anthropic/claude-sonnet-5
 anthropic/claude-sonnet-5-5
+anthropic/claude-sonnet-5-6
 
 # Google
 google/gemini-2.0-flash
@@ -39,6 +48,11 @@ google/gemini-3.5-flash-lite
 google/gemini-3.6-flash
 google/gemini-3.7-flash
 google/gemini-3.8-flash
+google/gemini-4-argon
+google/gemini-4-carbon
+google/gemini-4-hydrogen
+google/gemini-4-neon
+google/gemini-helium
 google/gemma-2-27b-it
 google/gemma-3-12b-it
 google/gemma-3-27b-it
@@ -82,6 +96,7 @@ openai/gpt-5.4-pro
 openai/gpt-5.5
 openai/gpt-5.5-pro
 openai/gpt-5.6
+openai/gpt-5.6-cyber
 openai/gpt-5.6-luna
 openai/gpt-5.6-luna-pro
 openai/gpt-5.6-sol
@@ -98,6 +113,12 @@ openai/gpt-6.1-sol
 openai/gpt-6.1-sol-pro
 openai/gpt-6.1-terra
 openai/gpt-6.1-terra-pro
+openai/gpt-6.2-astra
+openai/gpt-6.2-astra-pro
+openai/gpt-6.2-cyber
+openai/gpt-6.2-sol
+openai/gpt-6.2-sol-pro
+openai/gpt-6.3-astra
 openai/gpt-chat-latest
 openai/gpt-oss-120b
 openai/gpt-oss-20b
@@ -129,12 +150,36 @@ octavus/octo-1
 # ── OpenRouter models ──────────────────────────────────────────
 # Prefix: openrouter/<provider>/<model>
 
+# OpenRouter — Aion Labs
+openrouter/aion-labs/aion-2.0
+openrouter/aion-labs/aion-3.0
+openrouter/aion-labs/aion-3.0-mini
+openrouter/aion-labs/aion-3.5
+openrouter/aion-labs/aion-3.5-mini
+openrouter/aion-labs/aion-rp-llama-3.1-8b
+
 # OpenRouter — Amazon
+openrouter/amazon/ergo-1.0
 openrouter/amazon/nova-2-lite-v1
 openrouter/amazon/nova-lite-v1
 openrouter/amazon/nova-micro-v1
 openrouter/amazon/nova-premier-v1
 openrouter/amazon/nova-pro-v1
+
+# OpenRouter — Baidu
+openrouter/baidu/ernie-5.5-flash-preview
+openrouter/baidu/ernie-light-dt-1.0-intl
+
+# OpenRouter — ByteDance
+openrouter/bytedance/ui-tars-1.5-7b
+
+# OpenRouter — ByteDance Seed
+openrouter/bytedance-seed/seed-2-1-turbo
+openrouter/bytedance-seed/seed-2.0-lite
+openrouter/bytedance-seed/seed-2.0-mini
+
+# OpenRouter — Cognitive Computations
+openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition
 
 # OpenRouter — Cohere
 openrouter/cohere/command-a
@@ -158,6 +203,52 @@ openrouter/deepseek/deepseek-v4-flash-vision-exp
 openrouter/deepseek/deepseek-v4-pro
 openrouter/deepseek/deepseek-v4-pro-0813
 openrouter/deepseek/deepseek-v4.1-flash
+openrouter/deepseek/deepseek-v4.1-flash-1017
+openrouter/deepseek/deepseek-v4.1-flash-1214
+
+# OpenRouter — Elorian
+openrouter/elorian/glimpse
+
+# OpenRouter — Fireworks
+openrouter/fireworks/ember-1
+
+# OpenRouter — Gryphe
+openrouter/gryphe/mythomax-l2-13b
+
+# OpenRouter — IBM Granite
+openrouter/ibm-granite/granite-4.2-8b
+
+# OpenRouter — InclusionAI
+openrouter/inclusionai/ling-3.0-flash
+openrouter/inclusionai/ling-3.1-flash
+openrouter/inclusionai/ling-3.2-air
+openrouter/inclusionai/ling-3.2-flash
+openrouter/inclusionai/lingsante-3.1-air-vl
+
+# OpenRouter — Inference Net
+openrouter/inference-net/schematron-v2-small
+openrouter/inference-net/schematron-v2-turbo
+
+# OpenRouter — Juice
+openrouter/juice/juice-1
+
+# OpenRouter — KT
+openrouter/kt/midm-k-3.0-pro
+
+# OpenRouter — Liquid
+openrouter/liquid/lfm-2.5-24b-a2b
+openrouter/liquid/lfm-3-1.7b
+
+# OpenRouter — Meta
+openrouter/meta/muse-ember
+openrouter/meta/muse-ember-1.1
+openrouter/meta/muse-glimmer-1.5
+openrouter/meta/muse-glimmer-30b
+openrouter/meta/muse-spark-1.1
+openrouter/meta/muse-spark-1.2
+openrouter/meta/muse-spark-1.3
+openrouter/meta/muse-spark-open
+openrouter/meta/muse-wonder
 
 # OpenRouter — Meta Llama
 openrouter/meta-llama/llama-3.1-70b-instruct
@@ -169,15 +260,28 @@ openrouter/meta-llama/llama-4-maverick
 openrouter/meta-llama/llama-4-scout
 openrouter/meta-llama/llama-guard-4-12b
 
+# OpenRouter — Microsoft
+openrouter/microsoft/phi-4
+
+# OpenRouter — MiniMax
+openrouter/minimax/minimax-m2.5
+openrouter/minimax/minimax-m2.7
+openrouter/minimax/minimax-m3
+openrouter/minimax/minimax-m3.1-flash
+openrouter/minimax/minimax-m4
+
 # OpenRouter — Mistral AI
 openrouter/mistralai/codestral-2508
 openrouter/mistralai/devstral-2512
 openrouter/mistralai/ministral-14b-2512
 openrouter/mistralai/ministral-3b-2512
 openrouter/mistralai/ministral-8b-2512
+openrouter/mistralai/mistral-5-flash
+openrouter/mistralai/mistral-5-nano
 openrouter/mistralai/mistral-large
 openrouter/mistralai/mistral-large-2407
 openrouter/mistralai/mistral-large-2512
+openrouter/mistralai/mistral-large-4-0
 openrouter/mistralai/mistral-medium-3
 openrouter/mistralai/mistral-medium-3-5
 openrouter/mistralai/mistral-medium-3.1
@@ -188,7 +292,56 @@ openrouter/mistralai/mistral-small-2603
 openrouter/mistralai/mistral-small-3.1-24b-instruct
 openrouter/mistralai/mistral-small-3.2-24b-instruct
 openrouter/mistralai/mixtral-8x22b-instruct
+openrouter/mistralai/pixtral-large-2502
 openrouter/mistralai/voxtral-small-24b-2507
+
+# OpenRouter — Moonshot AI
+openrouter/moonshotai/kimi-k2.5
+openrouter/moonshotai/kimi-k2.6
+openrouter/moonshotai/kimi-k2.7-code
+openrouter/moonshotai/kimi-k3
+openrouter/moonshotai/kimi-k3.1-pro
+
+# OpenRouter — Morph
+openrouter/morph/morph-v3-fast
+openrouter/morph/morph-v3-large
+
+# OpenRouter — Motif
+openrouter/motif-technologies/motif-3
+
+# OpenRouter — Nex AGI
+openrouter/nex-agi/nex-ic
+
+# OpenRouter — Nous Research
+openrouter/nousresearch/hermes-4-405b
+
+# OpenRouter — NVIDIA
+openrouter/nvidia/nemotron-3-nano-30b-a3b
+openrouter/nvidia/nemotron-3-super-120b-a12b
+openrouter/nvidia/nemotron-3-ultra-550b-a55b
+openrouter/nvidia/nemotron-3.5-lightning
+openrouter/nvidia/nemotron-3.5-super-vl
+
+# OpenRouter — Particle AI
+openrouter/particle-ai/particle-1
+
+# OpenRouter — Perceptron
+openrouter/perceptron/perceptron-mk1
+openrouter/perceptron/perceptron-mk1.5
+
+# OpenRouter — Perplexity
+openrouter/perplexity/sonar
+openrouter/perplexity/sonar-deep-research
+openrouter/perplexity/sonar-pro
+openrouter/perplexity/sonar-pro-search
+openrouter/perplexity/sonar-reasoning-pro
+
+# OpenRouter — Prime Intellect
+openrouter/prime-intellect/intellect-4
+
+# OpenRouter — Prism ML
+openrouter/prism-ml/ternary-bonsai-2-27b
+openrouter/prism-ml/ternary-bonsai-2-9b
 
 # OpenRouter — Qwen
 openrouter/qwen/qwen-2.5-72b-instruct
@@ -244,3 +397,97 @@ openrouter/qwen/qwen3.8-flash
 openrouter/qwen/qwen3.8-max-0902
 openrouter/qwen/qwen3.8-max-prime
 openrouter/qwen/qwen3.8-omni-flash
+openrouter/qwen/qwen4-35b-a3b
+openrouter/qwen/qwen4-max
+
+# OpenRouter — RadixArk
+openrouter/radixark/daisyrose-27b
+
+# OpenRouter — Reflection
+openrouter/reflection/beam-1.0-501b-a23b
+
+# OpenRouter — Reka
+openrouter/rekaai/reka-edge
+openrouter/rekaai/reka-flash-3
+
+# OpenRouter — Relace
+openrouter/relace/relace-apply-3
+openrouter/relace/relace-search
+
+# OpenRouter — Ricursive
+openrouter/ricursiveai/ripple-65b-preview
+
+# OpenRouter — Sakana
+openrouter/sakana/fugu-max
+openrouter/sakana/fugu-ultra
+openrouter/sakana/fugu-ultra-v2
+openrouter/sakana/sakana-namazu
+
+# OpenRouter — Sao10k
+openrouter/sao10k/l3-lunaris-8b
+
+# OpenRouter — ScaleDown
+openrouter/scaledown/extract
+openrouter/scaledown/summarize
+
+# OpenRouter — StepFun
+openrouter/stepfun/step-3.7-flash
+openrouter/stepfun/step-5
+
+# OpenRouter — Subquadratic
+openrouter/subquadratic/subq-savant-1.5
+
+# OpenRouter — Tencent
+openrouter/tencent/hy-mt2-1.8b
+openrouter/tencent/hy-mt2-30b-a3b
+openrouter/tencent/hy-mt2-7b
+openrouter/tencent/hy4
+openrouter/tencent/hy4-flash
+
+# OpenRouter — TheDrummer
+openrouter/thedrummer/cydonia-24b-v4.1
+openrouter/thedrummer/skyfall-36b-v2
+openrouter/thedrummer/unslopnemo-12b
+
+# OpenRouter — Thinking Machines
+openrouter/thinkingmachines/inkling
+openrouter/thinkingmachines/inkling-2-mini
+openrouter/thinkingmachines/inkling-2-small
+openrouter/thinkingmachines/inkling-small
+
+# OpenRouter — TNG
+openrouter/tngtech/deepseek-r1t2-chimera
+
+# OpenRouter — Typesafe
+openrouter/typesafe/jev-router
+
+# OpenRouter — Upstage
+openrouter/upstage/solar-mini-4-5
+openrouter/upstage/solar-pro-4-contributor
+openrouter/upstage/solar-pro4
+
+# OpenRouter — Writer
+openrouter/writer/palmyra-x5
+
+# OpenRouter — Xiaomi
+openrouter/xiaomi/mimo-v2.6-flash
+openrouter/xiaomi/mimo-v2.6-flash-mopd
+openrouter/xiaomi/mimo-v2.6-pro
+openrouter/xiaomi/mimo-v2.6-pro-ultraspeed
+
+# OpenRouter — Zhipu (Z.AI)
+openrouter/z-ai/glm-4.5-air
+openrouter/z-ai/glm-4.6
+openrouter/z-ai/glm-4.6v
+openrouter/z-ai/glm-4.7
+openrouter/z-ai/glm-4.7-flash
+openrouter/z-ai/glm-5
+openrouter/z-ai/glm-5.1
+openrouter/z-ai/glm-5.2
+openrouter/z-ai/glm-5.3
+openrouter/z-ai/glm-5.3-flash
+openrouter/z-ai/glm-5.3-flashx
+openrouter/z-ai/glm-5.3-flashx-legal
+openrouter/z-ai/glm-5.3-prime
+openrouter/z-ai/glm-5.4
+openrouter/z-ai/glm-5v-turbo
