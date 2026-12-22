@@ -937,7 +937,10 @@ async function init() {
       modelsData.capabilities && typeof modelsData.capabilities === 'object'
         ? modelsData.capabilities
         : {};
-    selectedModel = chatConfig.model || availableModels[0] || '';
+    const authoredModel = chatConfig.model || '';
+    selectedModel = availableModels.includes(authoredModel)
+      ? authoredModel
+      : modelsData.resolvedModel || availableModels[0] || '';
     syncThinkingForSelectedModel();
     renderModelSelector();
 

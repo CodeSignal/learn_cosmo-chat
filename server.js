@@ -20,6 +20,11 @@ import {
   buildCapabilitiesPayload,
   loadCapabilities,
 } from './lib/model-capabilities.js';
+import {
+  mapPickerModels,
+  resolveDefaultModel,
+  resolveLiveModel,
+} from './lib/model-lifecycle.js';
 import { createAgentSession } from './lib/octavus-create.js';
 import { enqueueSessionsWrite } from './lib/sessions-file.js';
 import {
@@ -187,15 +192,17 @@ app.get('/api/models', async (_req, res) => {
       readConfig(),
       loadCapabilities(CAPABILITIES_FILE, fs),
     ]);
-    const models = filterModels(
+    const filtered = filterModels(
       Object.keys(capsFile.models),
       config.allowedModels,
       config.allowedModelFamilies,
     );
+    const models = mapPickerModels(filtered, capsFile.models);
     const capabilities = buildCapabilitiesPayload(models, config, capsFile.models);
-    res.json({ models, capabilities });
+    const resolvedModel = resolveDefaultModel(config.model, models, capsFile.models);
+    res.json({ models, capabilities, resolvedModel });
   } catch {
-    res.json({ models: [], capabilities: {} });
+    res.json({ models: [], capabilities: {}, resolvedModel: '' });
   }
 });
 
@@ -238,9 +245,21 @@ function updateSessionsFile(mutator) {
 }
 
 async function createNewSession(options = {}) {
-  const [config, skillCatalog] = await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)]);
+  const [config, skillCatalog, capsFile] = await Promise.all([
+    readConfig(),
+    loadSkillCatalog(SKILLS_DIR, fs),
+    loadCapabilities(CAPABILITIES_FILE, fs),
+  ]);
   const skillsInstructions = resolveSkillsInstructions(config, skillCatalog);
-  const input = buildSessionInput(options, config, skillsInstructions);
+  const requested = options.model || config.model;
+  const resolved = resolveLiveModel(requested, capsFile.models, new Date(), (message) => {
+    console.warn(`[session] ${message}`);
+  });
+  const input = buildSessionInput(
+    { ...options, model: resolved || requested },
+    config,
+    skillsInstructions,
+  );
   console.log('[session] Creating with input:', JSON.stringify(input));
   // Dedicated HTTP pool — must not share the streaming trigger dispatcher.
   const sessionId = await createAgentSession({

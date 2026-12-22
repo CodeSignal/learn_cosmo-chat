@@ -10,6 +10,7 @@
  * OpenRouter plus provider heuristics, keeping the previous catalog value when
  * OpenRouter has no listing. Lifecycle comes from model-lifecycle.json
  * overlay dates, then Octavus shutdownAt, then "missing from Octavus" → sunset.
+ * Overlay `replacementId` wins over Octavus `deprecation.replacementId`.
  *
  * On OpenRouter failure, exits non-zero and leaves the existing snapshot
  * untouched. On Octavus failure, keeps existing keys and lifecycle, then applies the overlay.
@@ -143,6 +144,7 @@ async function main() {
   const models = {};
   let thinkingCount = 0;
   let statusCount = 0;
+  let replacementCount = 0;
   for (const id of membership) {
     const supportsThinking = computeSupportsThinking(
       id,
@@ -161,6 +163,7 @@ async function main() {
     models[id] = entry;
     if (supportsThinking) thinkingCount += 1;
     if (entry.status) statusCount += 1;
+    if (entry.replacementId) replacementCount += 1;
   }
 
   const payload = {
@@ -171,7 +174,7 @@ async function main() {
 
   await fs.writeFile(OUT_FILE, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   console.log(
-    `Wrote ${OUT_FILE} (${membership.length} models, ${thinkingCount} with supportsThinking=true, ${statusCount} with lifecycle status, source=${source})`,
+    `Wrote ${OUT_FILE} (${membership.length} models, ${thinkingCount} with supportsThinking=true, ${statusCount} with lifecycle status, ${replacementCount} with replacementId, source=${source})`,
   );
 }
 

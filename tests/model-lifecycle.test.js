@@ -3,6 +3,11 @@ import {
   statusFromShutdownAt,
   resolveLifecycle,
   parseLifecycleOverlay,
+  effectiveStatus,
+  resolveLiveModel,
+  mapPickerModels,
+  resolveDefaultModel,
+  PROTOCOL_DEFAULT_MODEL,
 } from '../lib/model-lifecycle.js';
 
 const now = new Date('2026-12-22T12:00:00Z');
@@ -106,6 +111,150 @@ describe('resolveLifecycle', () => {
 
   it('does not keep previous lifecycle when Octavus lists the model as live', () => {
     expect(resolveLifecycle(null, {}, true, now, { status: 'sunset' })).toEqual({});
+  });
+
+  it('persists overlay replacementId over Octavus', () => {
+    expect(
+      resolveLifecycle(
+        { shutdownAt: '2026-10-23', replacementId: 'openai/gpt-5.1' },
+        { deprecation: { shutdownAt: '2027-01-14', replacementId: 'openai/gpt-4o' } },
+        true,
+        now,
+      ),
+    ).toEqual({
+      status: 'sunset',
+      shutdownAt: '2026-10-23',
+      replacementId: 'openai/gpt-5.1',
+    });
+  });
+
+  it('persists Octavus replacementId when the overlay has none', () => {
+    expect(
+      resolveLifecycle(
+        null,
+        { deprecation: { shutdownAt: '2027-01-14', replacementId: 'openai/gpt-5.1' } },
+        true,
+        now,
+      ),
+    ).toEqual({
+      status: 'deprecated',
+      shutdownAt: '2027-01-14',
+      replacementId: 'openai/gpt-5.1',
+    });
+  });
+});
+
+describe('effectiveStatus', () => {
+  it('uses shutdownAt over a stale baked status', () => {
+    expect(
+      effectiveStatus({ status: 'deprecated', shutdownAt: '2026-10-23' }, now),
+    ).toBe('sunset');
+    expect(
+      effectiveStatus({ status: 'sunset', shutdownAt: '2027-01-14' }, now),
+    ).toBe('deprecated');
+  });
+
+  it('uses baked sunset when there is no date', () => {
+    expect(effectiveStatus({ status: 'sunset' }, now)).toBe('sunset');
+  });
+
+  it('keeps baked deprecated when there is no date', () => {
+    expect(effectiveStatus({ status: 'deprecated' }, now)).toBe('deprecated');
+  });
+});
+
+const catalog = {
+  'openai/gpt-5': {
+    status: 'sunset',
+    shutdownAt: '2026-12-11',
+    replacementId: 'openai/gpt-5.1',
+  },
+  'openai/gpt-5.1': {
+    status: 'sunset',
+    shutdownAt: '2026-12-11',
+    replacementId: 'openai/gpt-5.6-terra',
+  },
+  'openai/gpt-5.6-terra': { supportsThinking: true },
+  'openai/gpt-4o': {
+    status: 'deprecated',
+    shutdownAt: '2027-01-14',
+    replacementId: 'openai/gpt-5.1',
+  },
+  'anthropic/claude-opus-4-7': { supportsThinking: true },
+  'openai/o1': { status: 'sunset' },
+};
+
+describe('resolveLiveModel', () => {
+  it('leaves deprecated and live IDs unchanged', () => {
+    expect(resolveLiveModel('openai/gpt-4o', catalog, now)).toBe('openai/gpt-4o');
+    expect(resolveLiveModel('openai/gpt-5.6-terra', catalog, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('follows a sunset chain until a live model', () => {
+    expect(resolveLiveModel('openai/gpt-5', catalog, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('treats a stale deprecated date as sunset and upgrades', () => {
+    const stale = {
+      ...catalog,
+      'openai/gpt-4o': {
+        status: 'deprecated',
+        shutdownAt: '2026-10-23',
+        replacementId: 'openai/gpt-5.6-terra',
+      },
+    };
+    expect(resolveLiveModel('openai/gpt-4o', stale, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('upgrades baked sunset with no date', () => {
+    const withReplacement = {
+      ...catalog,
+      'openai/o1': { status: 'sunset', replacementId: 'openai/gpt-5.6-terra' },
+    };
+    expect(resolveLiveModel('openai/o1', withReplacement, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('falls back when the chain cycles or has no replacement', () => {
+    const cyclic = {
+      a: { status: 'sunset', replacementId: 'b' },
+      b: { status: 'sunset', replacementId: 'a' },
+      [PROTOCOL_DEFAULT_MODEL]: {},
+    };
+    expect(resolveLiveModel('a', cyclic, now)).toBe(PROTOCOL_DEFAULT_MODEL);
+    expect(resolveLiveModel('openai/o1', catalog, now)).toBe(PROTOCOL_DEFAULT_MODEL);
+  });
+
+  it('leaves unknown IDs as-is', () => {
+    expect(resolveLiveModel('openai/mystery', catalog, now)).toBe('openai/mystery');
+  });
+});
+
+describe('mapPickerModels', () => {
+  it('hides sunset IDs and inserts the live replacement', () => {
+    expect(mapPickerModels(['openai/gpt-5', 'openai/gpt-4o'], catalog, now)).toEqual([
+      'openai/gpt-5.6-terra',
+      'openai/gpt-4o',
+    ]);
+  });
+
+  it('maps an allowed sunset-only list to the live replacement', () => {
+    expect(mapPickerModels(['openai/gpt-5'], catalog, now)).toEqual(['openai/gpt-5.6-terra']);
+  });
+});
+
+describe('resolveDefaultModel', () => {
+  const picker = ['openai/gpt-4o', 'openai/gpt-5.6-terra'];
+
+  it('keeps an explicit deprecated config model', () => {
+    expect(resolveDefaultModel('openai/gpt-4o', picker, catalog, now)).toBe('openai/gpt-4o');
+  });
+
+  it('resolves an explicit sunset config model', () => {
+    expect(resolveDefaultModel('openai/gpt-5', picker, catalog, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('prefers the first non-deprecated picker ID when config.model is unset', () => {
+    expect(resolveDefaultModel('', picker, catalog, now)).toBe('openai/gpt-5.6-terra');
   });
 });
 

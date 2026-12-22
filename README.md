@@ -105,8 +105,8 @@ cp chat-config.example.json chat-config.json
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `initialPrompt` | `string` | `""` | Text pre-populated in the composer on every page load and new chat. |
-| `model` | `string` | first available | Default model ID used when creating new sessions. |
-| `allowedModels` | `string[]` | `[]` (all) | Whitelist of exact model IDs for the picker. Empty means all models from `model-capabilities.json`. |
+| `model` | `string` | first non-deprecated | Default model ID used when creating new sessions. Sunset IDs follow `replacementId` in the catalog until a live or deprecated model is found. |
+| `allowedModels` | `string[]` | `[]` (all) | Whitelist of exact model IDs for the picker. Empty means all models from `model-capabilities.json`. Sunset IDs in this list are replaced by their live successor so the picker cannot go empty. |
 | `allowedModelFamilies` | `string[]` | `[]` (all) | Filter models by provider prefix (e.g. `["openai", "openrouter/deepseek"]`). Can be combined with `allowedModels`. |
 | `modelDisplayNames` | `object` | `{}` | Map of model ID to display label shown in the dropdown (e.g. `{"openai/gpt-5": "GPT-5"}`). Models without an entry use the default `provider/model` label. |
 | `temperature` | `number` | `0.7` | Controls randomness (0–2). Lower = more focused, higher = more creative. Ignored when thinking is enabled. |
@@ -141,6 +141,8 @@ The Settings **Thinking** control is enabled per model. Capability resolution or
 2. `thinkingModels` allowlist → on
 3. Snapshot in `model-capabilities.json` (the model catalog; served via `GET /api/models` as `models` and `capabilities`)
 4. Provider heuristics aligned with Octavus docs (`anthropic/claude*`, `openai/(o1|o3|o4|gpt-5)*`, `google/gemini-(2.5|3|4)*`)
+
+Sunset models are hidden from `GET /api/models` and resolved to a successor at session create, so a course that still pins a retired ID keeps working. Deprecated models stay in the picker until their `shutdownAt` date. `model-lifecycle.json` can set `replacementId` when Octavus does not.
 
 Refresh the catalog from OpenRouter, Octavus, and `model-lifecycle.json`:
 
