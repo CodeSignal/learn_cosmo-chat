@@ -20,6 +20,13 @@ import {
   buildCapabilitiesPayload,
   loadCapabilities,
 } from './lib/model-capabilities.js';
+import {
+  isUnavailableModelError,
+  mapPickerModels,
+  resolveAfterFailure,
+  resolveDefaultModel,
+  resolveLiveModel,
+} from './lib/model-lifecycle.js';
 import { createAgentSession } from './lib/octavus-create.js';
 import { enqueueSessionsWrite } from './lib/sessions-file.js';
 import {
@@ -180,6 +187,19 @@ app.post('/api/config/custom-instructions', async (req, res) => {
   }
 });
 
+function pickerModelIds(config, modelsMap, now = new Date()) {
+  const filtered = filterModels(
+    Object.keys(modelsMap || {}),
+    config.allowedModels,
+    config.allowedModelFamilies,
+  );
+  const keepIds = [
+    config.model,
+    ...(Array.isArray(config.allowedModels) ? config.allowedModels : []),
+  ];
+  return mapPickerModels(filtered, modelsMap, now, keepIds);
+}
+
 // ── Models ─────────────────────────────────────────────────────
 app.get('/api/models', async (_req, res) => {
   try {
@@ -187,15 +207,12 @@ app.get('/api/models', async (_req, res) => {
       readConfig(),
       loadCapabilities(CAPABILITIES_FILE, fs),
     ]);
-    const models = filterModels(
-      Object.keys(capsFile.models),
-      config.allowedModels,
-      config.allowedModelFamilies,
-    );
+    const models = pickerModelIds(config, capsFile.models);
     const capabilities = buildCapabilitiesPayload(models, config, capsFile.models);
-    res.json({ models, capabilities });
+    const resolvedModel = resolveDefaultModel(config.model, models, capsFile.models);
+    res.json({ models, capabilities, resolvedModel });
   } catch {
-    res.json({ models: [], capabilities: {} });
+    res.json({ models: [], capabilities: {}, resolvedModel: '' });
   }
 });
 
@@ -238,17 +255,47 @@ function updateSessionsFile(mutator) {
 }
 
 async function createNewSession(options = {}) {
-  const [config, skillCatalog] = await Promise.all([readConfig(), loadSkillCatalog(SKILLS_DIR, fs)]);
+  const [config, skillCatalog, capsFile] = await Promise.all([
+    readConfig(),
+    loadSkillCatalog(SKILLS_DIR, fs),
+    loadCapabilities(CAPABILITIES_FILE, fs),
+  ]);
   const skillsInstructions = resolveSkillsInstructions(config, skillCatalog);
-  const input = buildSessionInput(options, config, skillsInstructions);
-  console.log('[session] Creating with input:', JSON.stringify(input));
+  const warnLifecycle = (message) => {
+    console.warn(`[session] ${message}`);
+  };
+  const now = new Date();
+  const requested = options.model || config.model;
+  let model = requested
+    ? resolveLiveModel(requested, capsFile.models, now, warnLifecycle) || requested
+    : resolveDefaultModel(
+        config.model,
+        pickerModelIds(config, capsFile.models, now),
+        capsFile.models,
+        now,
+      );
+  const createWithModel = (nextModel) => {
+    const input = buildSessionInput({ ...options, model: nextModel }, config, skillsInstructions);
+    console.log('[session] Creating with input:', JSON.stringify(input));
+    return createAgentSession({
+      baseUrl: process.env.OCTAVUS_API_URL,
+      apiKey: process.env.OCTAVUS_API_KEY,
+      agentId: AGENT_ID,
+      input,
+    });
+  };
   // Dedicated HTTP pool — must not share the streaming trigger dispatcher.
-  const sessionId = await createAgentSession({
-    baseUrl: process.env.OCTAVUS_API_URL,
-    apiKey: process.env.OCTAVUS_API_KEY,
-    agentId: AGENT_ID,
-    input,
-  });
+  let sessionId;
+  try {
+    sessionId = await createWithModel(model);
+  } catch (err) {
+    if (!isUnavailableModelError(err)) throw err;
+    const upgraded = resolveAfterFailure(model, capsFile.models, new Date(), warnLifecycle);
+    if (!upgraded) throw err;
+    console.warn(`[session] ${model} unavailable; retrying with ${upgraded}`);
+    model = upgraded;
+    sessionId = await createWithModel(model);
+  }
   const record = buildSessionRecord(sessionId);
   await updateSessionsFile((data) => {
     // With history hidden there is only ever one conversation; drop the rest.

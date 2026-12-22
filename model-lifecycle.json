@@ -1,32 +1,164 @@
 {
   "updatedAt": "2026-12-22",
   "models": {
+    "google/gemini-3-pro-preview": {
+      "replacementId": "google/gemini-3.8-flash"
+    },
     "google/gemini-3.5-flash": {
-      "status": "deprecated"
+      "status": "sunset",
+      "replacementId": "google/gemini-3.8-flash"
     },
     "google/gemini-3.7-flash": {
-      "status": "deprecated"
+      "status": "sunset",
+      "replacementId": "google/gemini-3.8-flash"
+    },
+    "openai/gpt-3.5-turbo": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-3.5-turbo-0613": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-3.5-turbo-16k": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-3.5-turbo-instruct": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-4": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-4-turbo": {
+      "replacementId": "openai/gpt-6-luna"
+    },
+    "openai/gpt-4o": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-05-13": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-08-06": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-11-20": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-mini": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-mini-2024-07-18": {
+      "replacementId": "openai/gpt-6.1-terra"
     },
     "openai/o1": {
-      "shutdownAt": "2026-10-23"
+      "shutdownAt": "2026-10-23",
+      "replacementId": "openai/gpt-6.2-sol"
     },
     "openai/o1-mini": {
-      "shutdownAt": "2025-10-27"
+      "shutdownAt": "2025-10-27",
+      "replacementId": "openai/gpt-6.1-terra"
     },
     "openai/o1-pro": {
-      "shutdownAt": "2026-10-23"
+      "shutdownAt": "2026-10-23",
+      "replacementId": "openai/gpt-6.2-sol"
     },
     "openai/o3-deep-research": {
-      "shutdownAt": "2026-07-23"
+      "shutdownAt": "2026-07-23",
+      "replacementId": "openai/gpt-6.2-sol"
     },
     "openai/o3-mini": {
-      "shutdownAt": "2026-10-23"
+      "shutdownAt": "2026-10-23",
+      "replacementId": "openai/gpt-6.2-sol"
+    },
+    "openai/o3-mini-high": {
+      "replacementId": "openai/gpt-6.2-sol"
     },
     "openai/o4-mini": {
-      "shutdownAt": "2026-10-23"
+      "shutdownAt": "2026-10-23",
+      "replacementId": "openai/gpt-6.1-terra"
     },
     "openai/o4-mini-deep-research": {
-      "shutdownAt": "2026-07-23"
+      "shutdownAt": "2026-07-23",
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/o4-mini-high": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "x-ai/grok-build-0.1": {
+      "replacementId": "x-ai/grok-4.7"
+    },
+    "openrouter/amazon/nova-premier-v1": {
+      "replacementId": "openrouter/amazon/nova-pro-v1"
+    },
+    "openrouter/deepseek/deepseek-r1": {
+      "replacementId": "openrouter/deepseek/deepseek-r1-0528"
+    },
+    "openrouter/meta-llama/llama-3.2-1b-instruct": {
+      "replacementId": "openrouter/meta-llama/llama-3.2-3b-instruct"
+    },
+    "openrouter/mistralai/devstral-2512": {
+      "replacementId": "openrouter/mistralai/mistral-large-4-0"
+    },
+    "openrouter/mistralai/mistral-large": {
+      "replacementId": "openrouter/mistralai/mistral-large-2512"
+    },
+    "openrouter/mistralai/mistral-large-2407": {
+      "replacementId": "openrouter/mistralai/mistral-large-2512"
+    },
+    "openrouter/mistralai/mistral-medium-3": {
+      "replacementId": "openrouter/mistralai/mistral-medium-3-5"
+    },
+    "openrouter/mistralai/mistral-medium-3.1": {
+      "replacementId": "openrouter/mistralai/mistral-medium-3-5"
+    },
+    "openrouter/mistralai/mistral-saba": {
+      "replacementId": "openrouter/mistralai/mistral-small-2603"
+    },
+    "openrouter/mistralai/mixtral-8x22b-instruct": {
+      "replacementId": "openrouter/mistralai/mistral-large-4-0"
+    },
+    "openrouter/qwen/qwen-2.5-7b-instruct": {
+      "replacementId": "openrouter/qwen/qwen-2.5-72b-instruct"
+    },
+    "openrouter/qwen/qwen-plus-2025-07-28": {
+      "replacementId": "openrouter/qwen/qwen-plus"
+    },
+    "openrouter/qwen/qwen3-235b-a22b": {
+      "replacementId": "openrouter/qwen/qwen3-235b-a22b-2507"
+    },
+    "openrouter/qwen/qwen3-235b-a22b-thinking-2507": {
+      "replacementId": "openrouter/qwen/qwen3.7-max"
+    },
+    "openrouter/qwen/qwen3-30b-a3b-thinking-2507": {
+      "replacementId": "openrouter/qwen/qwen3-30b-a3b-instruct-2507"
+    },
+    "openrouter/qwen/qwen3-8b": {
+      "replacementId": "openrouter/qwen/qwen3-14b"
+    },
+    "openrouter/qwen/qwen3-coder-plus": {
+      "replacementId": "openrouter/qwen/qwen3-coder"
+    },
+    "openrouter/qwen/qwen3-max": {
+      "replacementId": "openrouter/qwen/qwen3.7-max"
+    },
+    "openrouter/qwen/qwen3-max-thinking": {
+      "replacementId": "openrouter/qwen/qwen3.7-max"
+    },
+    "openrouter/qwen/qwen3-next-80b-a3b-thinking": {
+      "replacementId": "openrouter/qwen/qwen3-next-80b-a3b-instruct"
+    },
+    "openrouter/qwen/qwen3-vl-235b-a22b-thinking": {
+      "replacementId": "openrouter/qwen/qwen3-vl-235b-a22b-instruct"
+    },
+    "openrouter/qwen/qwen3-vl-30b-a3b-thinking": {
+      "replacementId": "openrouter/qwen/qwen3-vl-30b-a3b-instruct"
+    },
+    "openrouter/qwen/qwen3-vl-32b-instruct": {
+      "replacementId": "openrouter/qwen/qwen3-vl-235b-a22b-instruct"
+    },
+    "openrouter/qwen/qwen3-vl-8b-thinking": {
+      "replacementId": "openrouter/qwen/qwen3-vl-8b-instruct"
+    },
+    "openrouter/qwen/qwen3.6-max-preview": {
+      "replacementId": "openrouter/qwen/qwen4-max"
     }
   }
 }

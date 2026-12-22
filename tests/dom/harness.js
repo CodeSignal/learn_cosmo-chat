@@ -130,7 +130,14 @@ export async function bootApp({
     if (u === '/api/sessions') return json({ sessions });
     if (u.startsWith('/api/sessions/') && init.method === 'DELETE') return json({ ok: true });
     if (u === '/api/config') return json({ ...DEFAULT_CONFIG, ...config });
-    if (u === '/api/models') return json({ models, capabilities: {} });
+    if (u === '/api/models') {
+      const merged = { ...DEFAULT_CONFIG, ...config };
+      return json({
+        models,
+        capabilities: {},
+        resolvedModel: merged.model || models[0] || '',
+      });
+    }
     if (u === '/api/session/save') return json({ ok: true });
     return json({ ok: true });
   });

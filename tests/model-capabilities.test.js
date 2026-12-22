@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   normalizeModelId,
   supportsThinking,
@@ -167,6 +167,15 @@ describe('lifecycleStatusFromMap', () => {
     expect(lifecycleStatusFromMap('openai/gpt-5', map)).toBe('sunset');
   });
 
+  it('treats a past shutdownAt as sunset even when status is still deprecated', () => {
+    const stale = {
+      'openai/gpt-4o': { status: 'deprecated', shutdownAt: '2026-10-23' },
+    };
+    expect(lifecycleStatusFromMap('openai/gpt-4o', stale, new Date('2026-12-22T12:00:00Z'))).toBe(
+      'sunset',
+    );
+  });
+
   it('returns undefined when the model is active or absent', () => {
     expect(lifecycleStatusFromMap('anthropic/claude-sonnet-4-6', map)).toBeUndefined();
     expect(lifecycleStatusFromMap('openai/gpt-6.2-sol', map)).toBeUndefined();
@@ -190,20 +199,36 @@ describe('buildCapabilitiesPayload', () => {
   });
 
   it('passes through deprecated and sunset lifecycle status', () => {
-    const payload = buildCapabilitiesPayload(
-      ['openai/gpt-4o', 'openai/gpt-5', 'openai/gpt-6.2-sol'],
-      {},
-      {
-        'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    try {
+      const payload = buildCapabilitiesPayload(
+        ['openai/gpt-4o', 'openai/gpt-5', 'openai/gpt-6.2-sol'],
+        {},
+        {
+          'openai/gpt-4o': {
+            supportsThinking: false,
+            status: 'deprecated',
+            shutdownAt: '2027-01-14',
+            replacementId: 'openai/gpt-5.1',
+          },
+          'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
+          'openai/gpt-6.2-sol': { supportsThinking: true },
+        },
+      );
+      expect(payload).toEqual({
+        'openai/gpt-4o': {
+          supportsThinking: false,
+          status: 'deprecated',
+          shutdownAt: '2027-01-14',
+          replacementId: 'openai/gpt-5.1',
+        },
         'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
         'openai/gpt-6.2-sol': { supportsThinking: true },
-      },
-    );
-    expect(payload).toEqual({
-      'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
-      'openai/gpt-5': { supportsThinking: true, status: 'sunset' },
-      'openai/gpt-6.2-sol': { supportsThinking: true },
-    });
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
