@@ -12,7 +12,7 @@
  * overlay dates, then Octavus shutdownAt, then "missing from Octavus" → sunset.
  *
  * On OpenRouter failure, exits non-zero and leaves the existing snapshot
- * untouched. On Octavus failure, keeps existing keys and applies the overlay only.
+ * untouched. On Octavus failure, keeps existing keys and lifecycle, then applies the overlay.
  *
  * OpenRouter under-reports some models (e.g. Amazon Nova Premier has no
  * `reasoning` flag but still emits tagged <thinking> CoT when Octavus THINKING
@@ -154,6 +154,8 @@ async function main() {
       overlay[id],
       octavusById?.get(id),
       inOctavusCatalog,
+      new Date(),
+      previousModels[id],
     );
     const entry = { supportsThinking, ...lifecycle };
     models[id] = entry;

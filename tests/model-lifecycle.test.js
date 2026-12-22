@@ -82,6 +82,19 @@ describe('resolveLifecycle', () => {
   it('does not infer sunset when the Octavus fetch failed', () => {
     expect(resolveLifecycle(null, null, undefined, now)).toEqual({});
   });
+
+  it('keeps the previous lifecycle when the Octavus fetch failed', () => {
+    expect(
+      resolveLifecycle(null, null, undefined, now, {
+        status: 'sunset',
+        shutdownAt: '2026-10-23',
+      }),
+    ).toEqual({ status: 'sunset', shutdownAt: '2026-10-23' });
+  });
+
+  it('does not keep previous lifecycle when Octavus lists the model as live', () => {
+    expect(resolveLifecycle(null, {}, true, now, { status: 'sunset' })).toEqual({});
+  });
 });
 
 describe('parseLifecycleOverlay', () => {
