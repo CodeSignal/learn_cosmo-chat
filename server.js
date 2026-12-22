@@ -21,7 +21,9 @@ import {
   loadCapabilities,
 } from './lib/model-capabilities.js';
 import {
+  isUnavailableModelError,
   mapPickerModels,
+  resolveAfterFailure,
   resolveDefaultModel,
   resolveLiveModel,
 } from './lib/model-lifecycle.js';
@@ -197,7 +199,11 @@ app.get('/api/models', async (_req, res) => {
       config.allowedModels,
       config.allowedModelFamilies,
     );
-    const models = mapPickerModels(filtered, capsFile.models);
+    const keepIds = [
+      config.model,
+      ...(Array.isArray(config.allowedModels) ? config.allowedModels : []),
+    ];
+    const models = mapPickerModels(filtered, capsFile.models, new Date(), keepIds);
     const capabilities = buildCapabilitiesPayload(models, config, capsFile.models);
     const resolvedModel = resolveDefaultModel(config.model, models, capsFile.models);
     res.json({ models, capabilities, resolvedModel });
@@ -251,23 +257,34 @@ async function createNewSession(options = {}) {
     loadCapabilities(CAPABILITIES_FILE, fs),
   ]);
   const skillsInstructions = resolveSkillsInstructions(config, skillCatalog);
-  const requested = options.model || config.model;
-  const resolved = resolveLiveModel(requested, capsFile.models, new Date(), (message) => {
+  const warnLifecycle = (message) => {
     console.warn(`[session] ${message}`);
-  });
-  const input = buildSessionInput(
-    { ...options, model: resolved || requested },
-    config,
-    skillsInstructions,
-  );
-  console.log('[session] Creating with input:', JSON.stringify(input));
+  };
+  const requested = options.model || config.model;
+  let model =
+    resolveLiveModel(requested, capsFile.models, new Date(), warnLifecycle) || requested;
+  const createWithModel = (nextModel) => {
+    const input = buildSessionInput({ ...options, model: nextModel }, config, skillsInstructions);
+    console.log('[session] Creating with input:', JSON.stringify(input));
+    return createAgentSession({
+      baseUrl: process.env.OCTAVUS_API_URL,
+      apiKey: process.env.OCTAVUS_API_KEY,
+      agentId: AGENT_ID,
+      input,
+    });
+  };
   // Dedicated HTTP pool — must not share the streaming trigger dispatcher.
-  const sessionId = await createAgentSession({
-    baseUrl: process.env.OCTAVUS_API_URL,
-    apiKey: process.env.OCTAVUS_API_KEY,
-    agentId: AGENT_ID,
-    input,
-  });
+  let sessionId;
+  try {
+    sessionId = await createWithModel(model);
+  } catch (err) {
+    if (!isUnavailableModelError(err)) throw err;
+    const upgraded = resolveAfterFailure(model, capsFile.models, new Date(), warnLifecycle);
+    if (!upgraded) throw err;
+    console.warn(`[session] ${model} unavailable; retrying with ${upgraded}`);
+    model = upgraded;
+    sessionId = await createWithModel(model);
+  }
   const record = buildSessionRecord(sessionId);
   await updateSessionsFile((data) => {
     // With history hidden there is only ever one conversation; drop the rest.

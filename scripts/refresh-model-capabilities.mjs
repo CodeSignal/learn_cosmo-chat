@@ -8,9 +8,10 @@
  * Membership is live Octavus chat IDs union keys already in the catalog, so
  * course configs that pin an old ID still resolve. Thinking flags come from
  * OpenRouter plus provider heuristics, keeping the previous catalog value when
- * OpenRouter has no listing. Lifecycle comes from model-lifecycle.json
- * overlay dates, then Octavus shutdownAt, then "missing from Octavus" → sunset.
- * Overlay `replacementId` wins over Octavus `deprecation.replacementId`.
+ * OpenRouter has no listing. Lifecycle comes from model-lifecycle.json overlay
+ * dates, then absence from a live Octavus catalog (sunset), then overlay status,
+ * then Octavus shutdownAt. Overlay `replacementId` wins over Octavus
+ * `deprecation.replacementId`.
  *
  * On OpenRouter failure, exits non-zero and leaves the existing snapshot
  * untouched. On Octavus failure, keeps existing keys and lifecycle, then applies the overlay.

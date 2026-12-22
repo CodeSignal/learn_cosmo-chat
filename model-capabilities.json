@@ -147,7 +147,7 @@
     },
     "google/gemini-3.5-flash": {
       "supportsThinking": true,
-      "status": "deprecated",
+      "status": "sunset",
       "replacementId": "google/gemini-3.8-flash"
     },
     "google/gemini-3.5-flash-lite": {
@@ -158,7 +158,7 @@
     },
     "google/gemini-3.7-flash": {
       "supportsThinking": true,
-      "status": "deprecated",
+      "status": "sunset",
       "replacementId": "google/gemini-3.8-flash"
     },
     "google/gemini-3.8-flash": {

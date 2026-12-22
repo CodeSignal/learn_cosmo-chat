@@ -219,12 +219,53 @@ describe('GET /api/models', () => {
     });
     const res = await request(app).get('/api/models');
     expect(res.status).toBe(200);
-    expect(res.body.models).toEqual(['openai/gpt-4o', 'anthropic/claude-3']);
+    expect(res.body.models).toEqual(['anthropic/claude-3']);
     expect(res.body.resolvedModel).toBe('anthropic/claude-3');
     expect(res.body.capabilities).toEqual({
-      'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
       'anthropic/claude-3': { supportsThinking: true },
     });
+  });
+
+  it('keeps a deprecated model in the picker when config.model pins it', async () => {
+    fs.readFile.mockImplementation((path) => {
+      if (path.includes('chat-config')) {
+        return Promise.resolve(JSON.stringify({ model: 'openai/gpt-4o' }));
+      }
+      if (path.includes('model-capabilities')) {
+        return Promise.resolve(JSON.stringify({
+          models: {
+            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
+            'anthropic/claude-3': { supportsThinking: true },
+          },
+        }));
+      }
+      return Promise.reject(new Error('ENOENT'));
+    });
+    const res = await request(app).get('/api/models');
+    expect(res.status).toBe(200);
+    expect(res.body.models).toEqual(['openai/gpt-4o', 'anthropic/claude-3']);
+    expect(res.body.resolvedModel).toBe('openai/gpt-4o');
+  });
+
+  it('keeps a deprecated model in the picker when allowedModels lists it', async () => {
+    fs.readFile.mockImplementation((path) => {
+      if (path.includes('chat-config')) {
+        return Promise.resolve(JSON.stringify({ allowedModels: ['openai/gpt-4o'] }));
+      }
+      if (path.includes('model-capabilities')) {
+        return Promise.resolve(JSON.stringify({
+          models: {
+            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
+            'anthropic/claude-3': { supportsThinking: true },
+          },
+        }));
+      }
+      return Promise.reject(new Error('ENOENT'));
+    });
+    const res = await request(app).get('/api/models');
+    expect(res.status).toBe(200);
+    expect(res.body.models).toEqual(['openai/gpt-4o']);
+    expect(res.body.resolvedModel).toBe('openai/gpt-4o');
   });
 
   it('hides sunset models and remaps allowed sunset IDs to the live replacement', async () => {
@@ -441,6 +482,41 @@ describe('POST /api/sessions', () => {
 
     expect(res.status).toBe(200);
     expect(createAgentSession.mock.calls[0][0].input.MODEL).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('retries session create with replacementId when the model is unavailable', async () => {
+    fs.readFile.mockImplementation(async (path) => {
+      if (String(path).includes('chat-sessions')) return JSON.stringify({ sessions: [] });
+      if (String(path).includes('chat-config')) return '{}';
+      if (String(path).includes('model-capabilities')) {
+        return JSON.stringify({
+          models: {
+            'google/gemini-3.7-flash': {
+              supportsThinking: true,
+              status: 'deprecated',
+              replacementId: 'google/gemini-3.8-flash',
+            },
+            'google/gemini-3.8-flash': { supportsThinking: true },
+            'anthropic/claude-opus-4-7': { supportsThinking: true },
+          },
+        });
+      }
+      throw new Error('ENOENT');
+    });
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(enoentError());
+    createAgentSession
+      .mockRejectedValueOnce(new Error('Failed to create agent session (400): unknown model'))
+      .mockResolvedValueOnce('upgraded-session-id');
+
+    const res = await request(app).post('/api/sessions').send({ model: 'google/gemini-3.7-flash' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.sessionId).toBe('upgraded-session-id');
+    expect(createAgentSession).toHaveBeenCalledTimes(2);
+    expect(createAgentSession.mock.calls[0][0].input.MODEL).toBe('google/gemini-3.7-flash');
+    expect(createAgentSession.mock.calls[1][0].input.MODEL).toBe('google/gemini-3.8-flash');
   });
 
   it('returns an error and does not persist when createAgentSession rejects', async () => {

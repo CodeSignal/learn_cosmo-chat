@@ -7,6 +7,8 @@ import {
   resolveLiveModel,
   mapPickerModels,
   resolveDefaultModel,
+  resolveAfterFailure,
+  isUnavailableModelError,
   PROTOCOL_DEFAULT_MODEL,
 } from '../lib/model-lifecycle.js';
 
@@ -82,6 +84,14 @@ describe('resolveLifecycle', () => {
 
   it('marks sunset when the live Octavus catalog was fetched and the id is absent', () => {
     expect(resolveLifecycle(null, null, false, now)).toEqual({ status: 'sunset' });
+    expect(
+      resolveLifecycle(
+        { status: 'deprecated', replacementId: 'google/gemini-3.8-flash' },
+        null,
+        false,
+        now,
+      ),
+    ).toEqual({ status: 'sunset', replacementId: 'google/gemini-3.8-flash' });
   });
 
   it('does not infer sunset when the Octavus fetch failed', () => {
@@ -231,14 +241,57 @@ describe('resolveLiveModel', () => {
 
 describe('mapPickerModels', () => {
   it('hides sunset IDs and inserts the live replacement', () => {
+    expect(mapPickerModels(['openai/gpt-5', 'openai/gpt-5.6-terra'], catalog, now)).toEqual([
+      'openai/gpt-5.6-terra',
+    ]);
+  });
+
+  it('hides deprecated IDs unless they are in keepIds', () => {
     expect(mapPickerModels(['openai/gpt-5', 'openai/gpt-4o'], catalog, now)).toEqual([
       'openai/gpt-5.6-terra',
-      'openai/gpt-4o',
     ]);
+    expect(
+      mapPickerModels(['openai/gpt-5', 'openai/gpt-4o'], catalog, now, ['openai/gpt-4o']),
+    ).toEqual(['openai/gpt-5.6-terra', 'openai/gpt-4o']);
   });
 
   it('maps an allowed sunset-only list to the live replacement', () => {
     expect(mapPickerModels(['openai/gpt-5'], catalog, now)).toEqual(['openai/gpt-5.6-terra']);
+  });
+});
+
+describe('resolveAfterFailure', () => {
+  it('follows replacementId even when the failed model is only deprecated', () => {
+    expect(resolveAfterFailure('openai/gpt-4o', catalog, now)).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('falls back to the first live catalog model when there is no replacement', () => {
+    expect(resolveAfterFailure('openai/o1', catalog, now)).toBe(PROTOCOL_DEFAULT_MODEL);
+  });
+
+  it('returns empty when the fallback would retry the same ID', () => {
+    expect(resolveAfterFailure('openai/mystery', { 'openai/mystery': {} }, now)).toBe('');
+  });
+});
+
+describe('isUnavailableModelError', () => {
+  it('matches create failures that name an unusable model', () => {
+    expect(
+      isUnavailableModelError(new Error('Failed to create agent session (400): unknown model')),
+    ).toBe(true);
+    expect(
+      isUnavailableModelError(new Error('Failed to create agent session (404): model not found')),
+    ).toBe(true);
+  });
+
+  it('leaves rate limits, auth, and 5xx alone', () => {
+    expect(
+      isUnavailableModelError(new Error('Failed to create agent session (429): model unavailable')),
+    ).toBe(false);
+    expect(
+      isUnavailableModelError(new Error('Failed to create agent session (503): model unavailable')),
+    ).toBe(false);
+    expect(isUnavailableModelError(new Error('Failed to create agent session (401)'))).toBe(false);
   });
 });
 

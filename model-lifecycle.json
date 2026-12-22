@@ -5,11 +5,11 @@
       "replacementId": "google/gemini-3.8-flash"
     },
     "google/gemini-3.5-flash": {
-      "status": "deprecated",
+      "status": "sunset",
       "replacementId": "google/gemini-3.8-flash"
     },
     "google/gemini-3.7-flash": {
-      "status": "deprecated",
+      "status": "sunset",
       "replacementId": "google/gemini-3.8-flash"
     },
     "openai/gpt-3.5-turbo": {
