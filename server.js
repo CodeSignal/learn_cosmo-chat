@@ -187,6 +187,19 @@ app.post('/api/config/custom-instructions', async (req, res) => {
   }
 });
 
+function pickerModelIds(config, modelsMap, now = new Date()) {
+  const filtered = filterModels(
+    Object.keys(modelsMap || {}),
+    config.allowedModels,
+    config.allowedModelFamilies,
+  );
+  const keepIds = [
+    config.model,
+    ...(Array.isArray(config.allowedModels) ? config.allowedModels : []),
+  ];
+  return mapPickerModels(filtered, modelsMap, now, keepIds);
+}
+
 // ── Models ─────────────────────────────────────────────────────
 app.get('/api/models', async (_req, res) => {
   try {
@@ -194,16 +207,7 @@ app.get('/api/models', async (_req, res) => {
       readConfig(),
       loadCapabilities(CAPABILITIES_FILE, fs),
     ]);
-    const filtered = filterModels(
-      Object.keys(capsFile.models),
-      config.allowedModels,
-      config.allowedModelFamilies,
-    );
-    const keepIds = [
-      config.model,
-      ...(Array.isArray(config.allowedModels) ? config.allowedModels : []),
-    ];
-    const models = mapPickerModels(filtered, capsFile.models, new Date(), keepIds);
+    const models = pickerModelIds(config, capsFile.models);
     const capabilities = buildCapabilitiesPayload(models, config, capsFile.models);
     const resolvedModel = resolveDefaultModel(config.model, models, capsFile.models);
     res.json({ models, capabilities, resolvedModel });
@@ -260,9 +264,16 @@ async function createNewSession(options = {}) {
   const warnLifecycle = (message) => {
     console.warn(`[session] ${message}`);
   };
+  const now = new Date();
   const requested = options.model || config.model;
-  let model =
-    resolveLiveModel(requested, capsFile.models, new Date(), warnLifecycle) || requested;
+  let model = requested
+    ? resolveLiveModel(requested, capsFile.models, now, warnLifecycle) || requested
+    : resolveDefaultModel(
+        config.model,
+        pickerModelIds(config, capsFile.models, now),
+        capsFile.models,
+        now,
+      );
   const createWithModel = (nextModel) => {
     const input = buildSessionInput({ ...options, model: nextModel }, config, skillsInstructions);
     console.log('[session] Creating with input:', JSON.stringify(input));

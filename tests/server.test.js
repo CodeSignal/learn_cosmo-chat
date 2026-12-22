@@ -234,7 +234,7 @@ describe('GET /api/models', () => {
       if (path.includes('model-capabilities')) {
         return Promise.resolve(JSON.stringify({
           models: {
-            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
+            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2099-01-14' },
             'anthropic/claude-3': { supportsThinking: true },
           },
         }));
@@ -255,7 +255,7 @@ describe('GET /api/models', () => {
       if (path.includes('model-capabilities')) {
         return Promise.resolve(JSON.stringify({
           models: {
-            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2027-01-14' },
+            'openai/gpt-4o': { supportsThinking: false, status: 'deprecated', shutdownAt: '2099-01-14' },
             'anthropic/claude-3': { supportsThinking: true },
           },
         }));
@@ -482,6 +482,36 @@ describe('POST /api/sessions', () => {
 
     expect(res.status).toBe(200);
     expect(createAgentSession.mock.calls[0][0].input.MODEL).toBe('openai/gpt-5.6-terra');
+  });
+
+  it('defaults an unset MODEL to the allowed picker ID when the protocol default is deprecated', async () => {
+    fs.readFile.mockImplementation(async (path) => {
+      if (String(path).includes('chat-sessions')) return JSON.stringify({ sessions: [] });
+      if (String(path).includes('chat-config')) {
+        return JSON.stringify({ allowedModels: ['anthropic/claude-opus-4-7'] });
+      }
+      if (String(path).includes('model-capabilities')) {
+        return JSON.stringify({
+          models: {
+            'anthropic/claude-opus-4-7': {
+              supportsThinking: true,
+              status: 'deprecated',
+              shutdownAt: '2099-01-14',
+            },
+            'openai/gpt-5.6-terra': { supportsThinking: true },
+          },
+        });
+      }
+      throw new Error('ENOENT');
+    });
+    fs.writeFile.mockResolvedValue(undefined);
+    fs.rename.mockResolvedValue(undefined);
+    fs.stat.mockRejectedValue(enoentError());
+
+    const res = await request(app).post('/api/sessions').send({});
+
+    expect(res.status).toBe(200);
+    expect(createAgentSession.mock.calls[0][0].input.MODEL).toBe('anthropic/claude-opus-4-7');
   });
 
   it('retries session create with replacementId when the model is unavailable', async () => {
