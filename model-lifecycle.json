@@ -30,6 +30,24 @@
     "openai/gpt-4-turbo": {
       "replacementId": "openai/gpt-6-luna"
     },
+    "openai/gpt-4o": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-05-13": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-08-06": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-2024-11-20": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-mini": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
+    "openai/gpt-4o-mini-2024-07-18": {
+      "replacementId": "openai/gpt-6.1-terra"
+    },
     "openai/o1": {
       "shutdownAt": "2026-10-23",
       "replacementId": "openai/gpt-6.2-sol"
