@@ -266,6 +266,12 @@
     "openai/gpt-6.1-sol-pro": {
       "supportsThinking": true
     },
+    "openai/gpt-6.1-terra": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.1-terra-pro": {
+      "supportsThinking": true
+    },
     "openai/gpt-chat-latest": {
       "supportsThinking": false
     },

@@ -96,6 +96,8 @@ openai/gpt-6-sol
 openai/gpt-6-sol-pro
 openai/gpt-6.1-sol
 openai/gpt-6.1-sol-pro
+openai/gpt-6.1-terra
+openai/gpt-6.1-terra-pro
 openai/gpt-chat-latest
 openai/gpt-oss-120b
 openai/gpt-oss-20b
