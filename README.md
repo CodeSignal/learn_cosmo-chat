@@ -106,7 +106,7 @@ cp chat-config.example.json chat-config.json
 |---|---|---|---|
 | `initialPrompt` | `string` | `""` | Text pre-populated in the composer on every page load and new chat. |
 | `model` | `string` | first available | Default model ID used when creating new sessions. |
-| `allowedModels` | `string[]` | `[]` (all) | Whitelist of exact model IDs for the picker. Empty means all models from `current-models.txt`. |
+| `allowedModels` | `string[]` | `[]` (all) | Whitelist of exact model IDs for the picker. Empty means all models from `model-capabilities.json`. |
 | `allowedModelFamilies` | `string[]` | `[]` (all) | Filter models by provider prefix (e.g. `["openai", "openrouter/deepseek"]`). Can be combined with `allowedModels`. |
 | `modelDisplayNames` | `object` | `{}` | Map of model ID to display label shown in the dropdown (e.g. `{"openai/gpt-5": "GPT-5"}`). Models without an entry use the default `provider/model` label. |
 | `temperature` | `number` | `0.7` | Controls randomness (0–2). Lower = more focused, higher = more creative. Ignored when thinking is enabled. |
@@ -139,10 +139,10 @@ The Settings **Thinking** control is enabled per model. Capability resolution or
 
 1. `noThinkingModels` denylist → off
 2. `thinkingModels` allowlist → on
-3. Snapshot in `model-capabilities.json` (served via `GET /api/models` as `capabilities`)
-4. Provider heuristics aligned with Octavus docs (`anthropic/claude*`, `openai/(o1|o3|o4|gpt-5)*`, `google/gemini-(2.5|3)*`)
+3. Snapshot in `model-capabilities.json` (the model catalog; served via `GET /api/models` as `models` and `capabilities`)
+4. Provider heuristics aligned with Octavus docs (`anthropic/claude*`, `openai/(o1|o3|o4|gpt-5)*`, `google/gemini-(2.5|3|4)*`)
 
-Refresh the snapshot from OpenRouter (plus those heuristics):
+Refresh the catalog from OpenRouter, Octavus, and `model-lifecycle.json`:
 
 ```bash
 node scripts/refresh-model-capabilities.mjs
@@ -363,8 +363,8 @@ chat-cpt/
 ├── scripts/
 │   └── pack-dist.mjs         # Builds dist.tar.gz for GitHub releases
 ├── server.js                 # Express server + orchestration proxy
-├── current-models.txt        # Model catalog for the picker
-├── model-capabilities.json   # Generated Thinking capability snapshot (refresh via npm script)
+├── model-capabilities.json   # Generated model catalog (picker IDs + thinking/lifecycle; refresh via npm script)
+├── model-lifecycle.json      # Hand-edited shutdown-date overlay for catalog refresh
 ├── chat-config.json          # Runtime configuration (see Configuration section)
 ├── chat-config.example.json  # Reference template for chat-config.json
 ├── chat-sessions.json        # Auto-generated session storage and learner-authored skills (gitignored)

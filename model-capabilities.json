@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-01T19:36:18.015Z",
+  "generatedAt": "2026-12-22T11:43:02.152Z",
   "source": "openrouter+octavus-provider-rules",
   "models": {
     "anthropic/claude-fable-5": {
@@ -8,17 +8,38 @@
     "anthropic/claude-fable-5-1": {
       "supportsThinking": true
     },
+    "anthropic/claude-fable-5-2": {
+      "supportsThinking": true
+    },
     "anthropic/claude-haiku-4-5": {
       "supportsThinking": true
     },
-    "anthropic/claude-opus-4": {
+    "anthropic/claude-haiku-5-5": {
       "supportsThinking": true
+    },
+    "anthropic/claude-mythos-5": {
+      "supportsThinking": true
+    },
+    "anthropic/claude-mythos-5-1": {
+      "supportsThinking": true
+    },
+    "anthropic/claude-mythos-5-2": {
+      "supportsThinking": true
+    },
+    "anthropic/claude-opus-4": {
+      "supportsThinking": true,
+      "shutdownAt": "2026-06-15",
+      "status": "sunset"
     },
     "anthropic/claude-opus-4-1": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-08-05",
+      "status": "sunset"
     },
     "anthropic/claude-opus-4-5": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2027-01-22",
+      "status": "deprecated"
     },
     "anthropic/claude-opus-4-6": {
       "supportsThinking": true
@@ -35,11 +56,18 @@
     "anthropic/claude-opus-5-5": {
       "supportsThinking": true
     },
-    "anthropic/claude-sonnet-4": {
+    "anthropic/claude-opus-5-6": {
       "supportsThinking": true
     },
+    "anthropic/claude-sonnet-4": {
+      "supportsThinking": true,
+      "shutdownAt": "2026-06-15",
+      "status": "sunset"
+    },
     "anthropic/claude-sonnet-4-5": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-11-30",
+      "status": "sunset"
     },
     "anthropic/claude-sonnet-4-6": {
       "supportsThinking": true
@@ -50,35 +78,53 @@
     "anthropic/claude-sonnet-5-5": {
       "supportsThinking": true
     },
+    "anthropic/claude-sonnet-5-6": {
+      "supportsThinking": true
+    },
     "google/gemini-2.0-flash": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2026-06-01",
+      "status": "sunset"
     },
     "google/gemini-2.0-flash-lite": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2026-06-01",
+      "status": "sunset"
     },
     "google/gemini-2.5-flash": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-01",
+      "status": "sunset"
     },
     "google/gemini-2.5-flash-lite": {
       "supportsThinking": true
     },
     "google/gemini-2.5-pro": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-01",
+      "status": "sunset"
     },
     "google/gemini-2.5-pro-preview": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2025-12-02",
+      "status": "sunset"
     },
     "google/gemini-3-flash-preview": {
       "supportsThinking": true
     },
     "google/gemini-3-pro-preview": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "google/gemini-3.1-flash-lite": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2027-05-07",
+      "status": "deprecated"
     },
     "google/gemini-3.1-flash-lite-preview": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-05-25",
+      "status": "sunset"
     },
     "google/gemini-3.1-pro-preview": {
       "supportsThinking": true
@@ -87,7 +133,8 @@
       "supportsThinking": true
     },
     "google/gemini-3.5-flash": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "deprecated"
     },
     "google/gemini-3.5-flash-lite": {
       "supportsThinking": true
@@ -96,9 +143,27 @@
       "supportsThinking": true
     },
     "google/gemini-3.7-flash": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "deprecated"
     },
     "google/gemini-3.8-flash": {
+      "supportsThinking": true
+    },
+    "google/gemini-4-argon": {
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-15",
+      "status": "sunset"
+    },
+    "google/gemini-4-carbon": {
+      "supportsThinking": true
+    },
+    "google/gemini-4-hydrogen": {
+      "supportsThinking": true
+    },
+    "google/gemini-4-neon": {
+      "supportsThinking": true
+    },
+    "google/gemini-helium": {
       "supportsThinking": true
     },
     "google/gemma-2-27b-it": {
@@ -120,88 +185,134 @@
       "supportsThinking": true
     },
     "openai/gpt-3.5-turbo": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-3.5-turbo-0613": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-3.5-turbo-16k": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-3.5-turbo-instruct": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-4": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-4-turbo": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openai/gpt-4.1": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4.1-mini": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4.1-nano": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/gpt-4o": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4o-2024-05-13": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/gpt-4o-2024-08-06": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4o-2024-11-20": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4o-mini": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-4o-mini-2024-07-18": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "shutdownAt": "2027-01-14",
+      "status": "deprecated"
     },
     "openai/gpt-5": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/gpt-5-mini": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/gpt-5-nano": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/gpt-5-pro": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/gpt-5.1": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2027-04-01",
+      "status": "deprecated"
     },
     "openai/gpt-5.1-codex": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/gpt-5.1-codex-max": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/gpt-5.1-codex-mini": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/gpt-5.2": {
       "supportsThinking": true
     },
     "openai/gpt-5.2-chat": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-08-10",
+      "status": "sunset"
     },
     "openai/gpt-5.2-codex": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/gpt-5.2-pro": {
       "supportsThinking": true
     },
     "openai/gpt-5.3-codex": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2027-04-01",
+      "status": "deprecated"
     },
     "openai/gpt-5.4": {
       "supportsThinking": true
@@ -210,7 +321,9 @@
       "supportsThinking": true
     },
     "openai/gpt-5.4-nano": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2027-04-01",
+      "status": "deprecated"
     },
     "openai/gpt-5.4-pro": {
       "supportsThinking": true
@@ -222,6 +335,9 @@
       "supportsThinking": true
     },
     "openai/gpt-5.6": {
+      "supportsThinking": true
+    },
+    "openai/gpt-5.6-cyber": {
       "supportsThinking": true
     },
     "openai/gpt-5.6-luna": {
@@ -272,6 +388,24 @@
     "openai/gpt-6.1-terra-pro": {
       "supportsThinking": true
     },
+    "openai/gpt-6.2-astra": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.2-astra-pro": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.2-cyber": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.2-sol": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.2-sol-pro": {
+      "supportsThinking": true
+    },
+    "openai/gpt-6.3-astra": {
+      "supportsThinking": true
+    },
     "openai/gpt-chat-latest": {
       "supportsThinking": false
     },
@@ -285,37 +419,57 @@
       "supportsThinking": true
     },
     "openai/o1": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/o1-mini": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2025-10-27",
+      "status": "sunset"
     },
     "openai/o1-pro": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/o3": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/o3-deep-research": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/o3-mini": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/o3-mini-high": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openai/o3-pro": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-12-11",
+      "status": "sunset"
     },
     "openai/o4-mini": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-10-23",
+      "status": "sunset"
     },
     "openai/o4-mini-deep-research": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "shutdownAt": "2026-07-23",
+      "status": "sunset"
     },
     "openai/o4-mini-high": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "x-ai/grok-4.20": {
       "supportsThinking": true
@@ -336,10 +490,32 @@
       "supportsThinking": true
     },
     "x-ai/grok-build-0.1": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "octavus/octo-1": {
       "supportsThinking": false
+    },
+    "openrouter/aion-labs/aion-2.0": {
+      "supportsThinking": true
+    },
+    "openrouter/aion-labs/aion-3.0": {
+      "supportsThinking": true
+    },
+    "openrouter/aion-labs/aion-3.0-mini": {
+      "supportsThinking": true
+    },
+    "openrouter/aion-labs/aion-3.5": {
+      "supportsThinking": true
+    },
+    "openrouter/aion-labs/aion-3.5-mini": {
+      "supportsThinking": true
+    },
+    "openrouter/aion-labs/aion-rp-llama-3.1-8b": {
+      "supportsThinking": false
+    },
+    "openrouter/amazon/ergo-1.0": {
+      "supportsThinking": true
     },
     "openrouter/amazon/nova-2-lite-v1": {
       "supportsThinking": true
@@ -351,9 +527,31 @@
       "supportsThinking": false
     },
     "openrouter/amazon/nova-premier-v1": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/amazon/nova-pro-v1": {
+      "supportsThinking": false
+    },
+    "openrouter/baidu/ernie-5.5-flash-preview": {
+      "supportsThinking": true
+    },
+    "openrouter/baidu/ernie-light-dt-1.0-intl": {
+      "supportsThinking": true
+    },
+    "openrouter/bytedance-seed/seed-2-1-turbo": {
+      "supportsThinking": true
+    },
+    "openrouter/bytedance-seed/seed-2.0-lite": {
+      "supportsThinking": true
+    },
+    "openrouter/bytedance-seed/seed-2.0-mini": {
+      "supportsThinking": true
+    },
+    "openrouter/bytedance/ui-tars-1.5-7b": {
+      "supportsThinking": false
+    },
+    "openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition": {
       "supportsThinking": false
     },
     "openrouter/cohere/command-a": {
@@ -381,7 +579,8 @@
       "supportsThinking": true
     },
     "openrouter/deepseek/deepseek-r1": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/deepseek/deepseek-r1-0528": {
       "supportsThinking": true
@@ -413,6 +612,57 @@
     "openrouter/deepseek/deepseek-v4.1-flash": {
       "supportsThinking": true
     },
+    "openrouter/deepseek/deepseek-v4.1-flash-1017": {
+      "supportsThinking": true
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash-1214": {
+      "supportsThinking": true
+    },
+    "openrouter/elorian/glimpse": {
+      "supportsThinking": true
+    },
+    "openrouter/fireworks/ember-1": {
+      "supportsThinking": true
+    },
+    "openrouter/gryphe/mythomax-l2-13b": {
+      "supportsThinking": false
+    },
+    "openrouter/ibm-granite/granite-4.2-8b": {
+      "supportsThinking": true
+    },
+    "openrouter/inclusionai/ling-3.0-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/inclusionai/ling-3.1-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/inclusionai/ling-3.2-air": {
+      "supportsThinking": true
+    },
+    "openrouter/inclusionai/ling-3.2-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/inclusionai/lingsante-3.1-air-vl": {
+      "supportsThinking": true
+    },
+    "openrouter/inference-net/schematron-v2-small": {
+      "supportsThinking": false
+    },
+    "openrouter/inference-net/schematron-v2-turbo": {
+      "supportsThinking": false
+    },
+    "openrouter/juice/juice-1": {
+      "supportsThinking": false
+    },
+    "openrouter/kt/midm-k-3.0-pro": {
+      "supportsThinking": true
+    },
+    "openrouter/liquid/lfm-2.5-24b-a2b": {
+      "supportsThinking": true
+    },
+    "openrouter/liquid/lfm-3-1.7b": {
+      "supportsThinking": true
+    },
     "openrouter/meta-llama/llama-3.1-70b-instruct": {
       "supportsThinking": false
     },
@@ -420,7 +670,8 @@
       "supportsThinking": false
     },
     "openrouter/meta-llama/llama-3.2-1b-instruct": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/meta-llama/llama-3.2-3b-instruct": {
       "supportsThinking": false
@@ -437,11 +688,57 @@
     "openrouter/meta-llama/llama-guard-4-12b": {
       "supportsThinking": false
     },
+    "openrouter/meta/muse-ember": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-ember-1.1": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-glimmer-1.5": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-glimmer-30b": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-spark-1.1": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-spark-1.2": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-spark-1.3": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-spark-open": {
+      "supportsThinking": true
+    },
+    "openrouter/meta/muse-wonder": {
+      "supportsThinking": true
+    },
+    "openrouter/microsoft/phi-4": {
+      "supportsThinking": false
+    },
+    "openrouter/minimax/minimax-m2.5": {
+      "supportsThinking": true
+    },
+    "openrouter/minimax/minimax-m2.7": {
+      "supportsThinking": true
+    },
+    "openrouter/minimax/minimax-m3": {
+      "supportsThinking": true
+    },
+    "openrouter/minimax/minimax-m3.1-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/minimax/minimax-m4": {
+      "supportsThinking": true
+    },
     "openrouter/mistralai/codestral-2508": {
       "supportsThinking": false
     },
     "openrouter/mistralai/devstral-2512": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/ministral-14b-2512": {
       "supportsThinking": false
@@ -452,29 +749,43 @@
     "openrouter/mistralai/ministral-8b-2512": {
       "supportsThinking": false
     },
+    "openrouter/mistralai/mistral-5-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/mistralai/mistral-5-nano": {
+      "supportsThinking": true
+    },
     "openrouter/mistralai/mistral-large": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/mistral-large-2407": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/mistral-large-2512": {
       "supportsThinking": false
     },
+    "openrouter/mistralai/mistral-large-4-0": {
+      "supportsThinking": true
+    },
     "openrouter/mistralai/mistral-medium-3": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/mistral-medium-3-5": {
       "supportsThinking": true
     },
     "openrouter/mistralai/mistral-medium-3.1": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/mistral-nemo": {
       "supportsThinking": false
     },
     "openrouter/mistralai/mistral-saba": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/mistralai/mistral-small-24b-instruct-2501": {
       "supportsThinking": false
@@ -489,16 +800,99 @@
       "supportsThinking": false
     },
     "openrouter/mistralai/mixtral-8x22b-instruct": {
+      "supportsThinking": false,
+      "status": "sunset"
+    },
+    "openrouter/mistralai/pixtral-large-2502": {
       "supportsThinking": false
     },
     "openrouter/mistralai/voxtral-small-24b-2507": {
       "supportsThinking": false
     },
+    "openrouter/moonshotai/kimi-k2.5": {
+      "supportsThinking": true
+    },
+    "openrouter/moonshotai/kimi-k2.6": {
+      "supportsThinking": true
+    },
+    "openrouter/moonshotai/kimi-k2.7-code": {
+      "supportsThinking": true
+    },
+    "openrouter/moonshotai/kimi-k3": {
+      "supportsThinking": true
+    },
+    "openrouter/moonshotai/kimi-k3.1-pro": {
+      "supportsThinking": true
+    },
+    "openrouter/morph/morph-v3-fast": {
+      "supportsThinking": false
+    },
+    "openrouter/morph/morph-v3-large": {
+      "supportsThinking": false
+    },
+    "openrouter/motif-technologies/motif-3": {
+      "supportsThinking": true
+    },
+    "openrouter/nex-agi/nex-ic": {
+      "supportsThinking": true
+    },
+    "openrouter/nousresearch/hermes-4-405b": {
+      "supportsThinking": true
+    },
+    "openrouter/nvidia/nemotron-3-nano-30b-a3b": {
+      "supportsThinking": true
+    },
+    "openrouter/nvidia/nemotron-3-super-120b-a12b": {
+      "supportsThinking": true
+    },
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b": {
+      "supportsThinking": true
+    },
+    "openrouter/nvidia/nemotron-3.5-lightning": {
+      "supportsThinking": true
+    },
+    "openrouter/nvidia/nemotron-3.5-super-vl": {
+      "supportsThinking": true
+    },
+    "openrouter/particle-ai/particle-1": {
+      "supportsThinking": true
+    },
+    "openrouter/perceptron/perceptron-mk1": {
+      "supportsThinking": true
+    },
+    "openrouter/perceptron/perceptron-mk1.5": {
+      "supportsThinking": true
+    },
+    "openrouter/perplexity/sonar": {
+      "supportsThinking": false
+    },
+    "openrouter/perplexity/sonar-deep-research": {
+      "supportsThinking": true
+    },
+    "openrouter/perplexity/sonar-pro": {
+      "supportsThinking": false
+    },
+    "openrouter/perplexity/sonar-pro-search": {
+      "supportsThinking": true
+    },
+    "openrouter/perplexity/sonar-reasoning-pro": {
+      "supportsThinking": true
+    },
+    "openrouter/prime-intellect/intellect-4": {
+      "supportsThinking": true
+    },
+    "openrouter/prism-ml/ternary-bonsai-2-27b": {
+      "supportsThinking": true
+    },
+    "openrouter/prism-ml/ternary-bonsai-2-9b": {
+      "supportsThinking": true
+    },
     "openrouter/qwen/qwen-2.5-72b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen-2.5-7b-instruct": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen-2.5-coder-32b-instruct": {
       "supportsThinking": false
@@ -507,7 +901,8 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen-plus-2025-07-28": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen2.5-vl-72b-instruct": {
       "supportsThinking": false
@@ -516,13 +911,15 @@
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3-235b-a22b": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-235b-a22b-2507": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-235b-a22b-thinking-2507": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-30b-a3b": {
       "supportsThinking": true
@@ -531,13 +928,15 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-30b-a3b-thinking-2507": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-32b": {
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3-8b": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-coder": {
       "supportsThinking": false
@@ -552,40 +951,48 @@
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-coder-plus": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-max": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-max-thinking": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-next-80b-a3b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-next-80b-a3b-thinking": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-235b-a22b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-235b-a22b-thinking": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-30b-a3b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-30b-a3b-thinking": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-32b-instruct": {
-      "supportsThinking": false
+      "supportsThinking": false,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3-vl-8b-instruct": {
       "supportsThinking": false
     },
     "openrouter/qwen/qwen3-vl-8b-thinking": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3.5-122b-a10b": {
       "supportsThinking": true
@@ -621,7 +1028,8 @@
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3.6-max-preview": {
-      "supportsThinking": true
+      "supportsThinking": true,
+      "status": "sunset"
     },
     "openrouter/qwen/qwen3.6-plus": {
       "supportsThinking": true
@@ -651,6 +1059,174 @@
       "supportsThinking": true
     },
     "openrouter/qwen/qwen3.8-omni-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/qwen/qwen4-35b-a3b": {
+      "supportsThinking": true
+    },
+    "openrouter/qwen/qwen4-max": {
+      "supportsThinking": true
+    },
+    "openrouter/radixark/daisyrose-27b": {
+      "supportsThinking": true
+    },
+    "openrouter/reflection/beam-1.0-501b-a23b": {
+      "supportsThinking": true
+    },
+    "openrouter/rekaai/reka-edge": {
+      "supportsThinking": true
+    },
+    "openrouter/rekaai/reka-flash-3": {
+      "supportsThinking": true
+    },
+    "openrouter/relace/relace-apply-3": {
+      "supportsThinking": false
+    },
+    "openrouter/relace/relace-search": {
+      "supportsThinking": false
+    },
+    "openrouter/ricursiveai/ripple-65b-preview": {
+      "supportsThinking": true
+    },
+    "openrouter/sakana/fugu-max": {
+      "supportsThinking": true
+    },
+    "openrouter/sakana/fugu-ultra": {
+      "supportsThinking": true
+    },
+    "openrouter/sakana/fugu-ultra-v2": {
+      "supportsThinking": true
+    },
+    "openrouter/sakana/sakana-namazu": {
+      "supportsThinking": true
+    },
+    "openrouter/sao10k/l3-lunaris-8b": {
+      "supportsThinking": false
+    },
+    "openrouter/scaledown/extract": {
+      "supportsThinking": false
+    },
+    "openrouter/scaledown/summarize": {
+      "supportsThinking": false
+    },
+    "openrouter/stepfun/step-3.7-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/stepfun/step-5": {
+      "supportsThinking": true
+    },
+    "openrouter/subquadratic/subq-savant-1.5": {
+      "supportsThinking": true
+    },
+    "openrouter/tencent/hy-mt2-1.8b": {
+      "supportsThinking": false
+    },
+    "openrouter/tencent/hy-mt2-30b-a3b": {
+      "supportsThinking": false
+    },
+    "openrouter/tencent/hy-mt2-7b": {
+      "supportsThinking": false
+    },
+    "openrouter/tencent/hy4": {
+      "supportsThinking": true
+    },
+    "openrouter/tencent/hy4-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/thedrummer/cydonia-24b-v4.1": {
+      "supportsThinking": false
+    },
+    "openrouter/thedrummer/skyfall-36b-v2": {
+      "supportsThinking": false
+    },
+    "openrouter/thedrummer/unslopnemo-12b": {
+      "supportsThinking": false
+    },
+    "openrouter/thinkingmachines/inkling": {
+      "supportsThinking": true
+    },
+    "openrouter/thinkingmachines/inkling-2-mini": {
+      "supportsThinking": true
+    },
+    "openrouter/thinkingmachines/inkling-2-small": {
+      "supportsThinking": true
+    },
+    "openrouter/thinkingmachines/inkling-small": {
+      "supportsThinking": true
+    },
+    "openrouter/tngtech/deepseek-r1t2-chimera": {
+      "supportsThinking": true
+    },
+    "openrouter/typesafe/jev-router": {
+      "supportsThinking": true
+    },
+    "openrouter/upstage/solar-mini-4-5": {
+      "supportsThinking": true
+    },
+    "openrouter/upstage/solar-pro-4-contributor": {
+      "supportsThinking": true
+    },
+    "openrouter/upstage/solar-pro4": {
+      "supportsThinking": true
+    },
+    "openrouter/writer/palmyra-x5": {
+      "supportsThinking": false
+    },
+    "openrouter/xiaomi/mimo-v2.6-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/xiaomi/mimo-v2.6-flash-mopd": {
+      "supportsThinking": true
+    },
+    "openrouter/xiaomi/mimo-v2.6-pro": {
+      "supportsThinking": true
+    },
+    "openrouter/xiaomi/mimo-v2.6-pro-ultraspeed": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-4.5-air": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-4.6": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-4.6v": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-4.7": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-4.7-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.1": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.2": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.3": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.3-flash": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.3-flashx": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.3-flashx-legal": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.3-prime": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5.4": {
+      "supportsThinking": true
+    },
+    "openrouter/z-ai/glm-5v-turbo": {
       "supportsThinking": true
     }
   }
